@@ -1,0 +1,2634 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>kentofik wishlist — Умный вишлист по скриншотам</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --yt-bg: #0f0f0f;
+      --yt-surface: #181818;
+      --yt-elevated: #272727;
+      --yt-hover: #3f3f3f;
+      --yt-border: rgba(255, 255, 255, 0.12);
+      --yt-text: #f1f1f1;
+      --yt-muted: #aaaaaa;
+      --yt-red: #ff0033;
+    }
+
+    body {
+      font-family: 'Roboto', 'Inter', sans-serif;
+      background-color: var(--yt-bg);
+      color: var(--yt-text);
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: var(--yt-bg);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #404040;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #606060;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes scanLine {
+      0% { top: 0%; opacity: 0.25; }
+      50% { opacity: 1; }
+      100% { top: 100%; opacity: 0.25; }
+    }
+    .scanner-beam {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #ff4e6a, #ff0033, transparent);
+      box-shadow: 0 0 16px 3px rgba(255, 0, 51, 0.75);
+      animation: scanLine 1.8s ease-in-out infinite;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-card {
+      animation: fadeUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .yt-header {
+      background: rgba(15, 15, 15, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .yt-chip {
+      background-color: var(--yt-elevated);
+      color: var(--yt-text);
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    .yt-chip:hover {
+      background-color: var(--yt-hover);
+    }
+    .yt-chip-active {
+      background-color: #f1f1f1;
+      color: #0f0f0f;
+    }
+    .yt-chip-active:hover {
+      background-color: #ffffff;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-[#ff0033] selection:text-white">
+
+  <!-- Всплывающие уведомления -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Верхняя панель в стиле YouTube -->
+  <header class="sticky top-0 z-30 yt-header">
+    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Логотип: круглая аватарка + kentofik / wishlist -->
+      <div class="flex items-center gap-3 shrink-0">
+        <button type="button" onclick="document.getElementById('avatar-file-input').click()" title="Нажми, чтобы выбрать свою картинку для аватарки"
+          class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full overflow-hidden border border-white/20 bg-[#272727] flex items-center justify-center shrink-0 hover:border-white/50 transition-colors">
+          <!-- Встроенный векторный аватар kentofik -->
+          <svg id="brand-avatar-svg" viewBox="0 0 100 100" class="w-full h-full">
+            <rect width="100" height="100" fill="#3b1261" />
+            <g fill="#22073b" opacity="0.75">
+              <rect x="6" y="6" width="20" height="20" rx="2" />
+              <rect x="74" y="6" width="20" height="20" rx="2" />
+              <rect x="6" y="74" width="20" height="20" rx="2" />
+              <rect x="34" y="10" width="8" height="8" />
+              <rect x="52" y="14" width="10" height="8" />
+            </g>
+            <path d="M22 100 C24 80, 36 74, 50 74 C64 74, 76 80, 78 100 Z" fill="#291d89" />
+            <rect x="43" y="64" width="14" height="14" rx="5" fill="#f7cbb0" />
+            <ellipse cx="50" cy="54" rx="23" ry="20" fill="#f7cbb0" />
+            <ellipse cx="36" cy="59" rx="4.5" ry="2.5" fill="#f08a8a" opacity="0.75" />
+            <ellipse cx="64" cy="59" rx="4.5" ry="2.5" fill="#f08a8a" opacity="0.75" />
+            <path d="M35 53 Q39 49 43 53" stroke="#1f1329" stroke-width="2.4" fill="none" stroke-linecap="round" />
+            <path d="M57 53 Q61 49 65 53" stroke="#1f1329" stroke-width="2.4" fill="none" stroke-linecap="round" />
+            <path d="M43 62 Q46.5 66 50 62 Q53.5 66 57 62" stroke="#1f1329" stroke-width="2.2" fill="none" stroke-linecap="round" />
+            <path d="M24 52 C22 35, 33 25, 50 25 C68 25, 78 36, 76 55 L79 84 L67 78 L63 86 L58 66 L36 66 L31 82 L24 72 Z" fill="#f24b13" />
+            <path d="M30 38 L44 52 L42 42 L56 54 L53 41 L68 50" fill="#f24b13" />
+            <path d="M23 36 C25 14, 75 14, 77 36 C85 38, 88 46, 82 52 C77 56, 72 51, 72 44 C72 39, 68 37, 50 37 C32 37, 24 39, 23 36 Z" fill="#b7b4e8" stroke="#221638" stroke-width="2" />
+            <rect x="44" y="13" width="12" height="12" rx="1.5" fill="#ffffff" stroke="#221638" stroke-width="1.2" />
+            <rect x="46" y="15" width="3" height="3" fill="#221638" />
+            <rect x="51" y="15" width="3" height="3" fill="#221638" />
+            <rect x="46" y="20" width="3" height="3" fill="#221638" />
+            <rect x="52" y="21" width="2" height="2" fill="#221638" />
+            <text x="50" y="33" text-anchor="middle" font-size="6.8" font-weight="900" fill="#221638" font-family="Arial, sans-serif">KENTOFIK</text>
+          </svg>
+          <!-- Пользовательская аватарка поверх SVG при загрузке -->
+          <img id="brand-avatar-img" src="photo_2026-02-17_22-28-10.jpg" alt="kentofik"
+            onload="this.classList.remove('hidden'); document.getElementById('brand-avatar-svg').classList.add('hidden');"
+            onerror="this.classList.add('hidden'); document.getElementById('brand-avatar-svg').classList.remove('hidden');"
+            class="hidden w-full h-full object-cover">
+        </button>
+        <input id="avatar-file-input" type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)">
+        <div class="flex flex-col leading-none">
+          <span class="text-base sm:text-lg font-black tracking-tight text-white">kentofik</span>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="text-[11px] font-medium text-[#aaaaaa]">wishlist</span>
+            <span id="github-auto-indicator" class="hidden text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-400 font-semibold">☁️ Авто-GitHub</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Центральная поисковая строка в стиле YouTube -->
+      <div class="flex-1 max-w-xl mx-auto">
+        <div class="flex items-center bg-[#121212] border border-white/15 focus-within:border-[#3ea6ff] rounded-full overflow-hidden h-9 sm:h-10 pl-4 pr-1 transition-colors">
+          <input id="search-input" type="text" oninput="renderItems()" placeholder="Поиск по названию, тегу, заметке..."
+            class="w-full bg-transparent outline-none text-xs sm:text-sm text-[#f1f1f1] placeholder-[#888888]">
+          <button type="button" onclick="renderItems()" aria-label="Найти"
+            class="h-7 sm:h-8 px-3.5 rounded-full bg-[#222222] hover:bg-[#303030] text-[#f1f1f1] text-xs flex items-center justify-center transition-colors">
+            🔍
+          </button>
+        </div>
+      </div>
+
+      <!-- Кнопки управления справа -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openShareSyncModal()" title="Сохранение в GitHub и автосинхронизация между устройствами"
+          class="h-9 px-3 rounded-full bg-[#181818] hover:bg-[#272727] border border-white/15 text-[#f1f1f1] font-medium text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap">
+          <span>🐙</span>
+          <span class="hidden md:inline">GitHub сохранение</span>
+        </button>
+        <button onclick="openAddModal()"
+          class="h-9 px-3.5 sm:px-4 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-white font-medium text-xs sm:text-sm flex items-center gap-1.5 transition-colors whitespace-nowrap">
+          <span class="text-base leading-none text-[#ff4e6a]">＋</span>
+          <span class="hidden sm:inline">Добавить карточку</span>
+          <span class="sm:hidden">Добавить</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Полоса чипсов разделов в стиле YouTube -->
+    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 py-2.5 overflow-x-auto no-scrollbar border-b border-white/10">
+      <nav id="category-tabs" class="flex items-center gap-2.5 min-w-max">
+        <!-- Чипсы генерируются через JS -->
+      </nav>
+    </div>
+  </header>
+
+  <!-- Компактная полоса быстрой вставки скриншота (Ctrl+V / Drag & Drop) -->
+  <div class="max-w-[1680px] mx-auto w-full px-4 sm:px-6 pt-4">
+    <div id="quick-dropzone"
+      onclick="openAddModal()"
+      class="group rounded-xl border border-white/10 hover:border-white/25 bg-[#181818] hover:bg-[#212121] transition-colors px-4 py-2.5 cursor-pointer flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm text-[#f1f1f1]">
+        <span class="text-base">🖼️</span>
+        <span>
+          Вставь скриншот через <kbd class="px-1.5 py-0.5 bg-[#272727] rounded text-[11px] font-semibold text-white">Ctrl + V</kbd> или перетащи сюда — ИИ сам заполнит карточку
+        </span>
+      </div>
+      <span class="text-[11px] sm:text-xs font-medium text-[#3ea6ff] group-hover:underline">
+        Открыть загрузчик →
+      </span>
+    </div>
+  </div>
+
+  <!-- Основная лента карточек в стиле YouTube -->
+  <main class="flex-1 max-w-[1680px] mx-auto w-full px-4 sm:px-6 py-5">
+    <!-- Строка статуса раздела, фильтры статусов и сортировка -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+      <div class="flex items-center gap-2">
+        <h2 id="section-title" class="text-base sm:text-lg font-bold text-white">✨ Все разделы</h2>
+        <span id="section-count" class="text-xs font-medium text-[#aaaaaa]">0</span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="filter-all" onclick="setStatusFilter('all')" class="px-3 py-1.5 rounded-lg font-medium yt-chip yt-chip-active">
+            Все
+          </button>
+          <button id="filter-watching" onclick="setStatusFilter('watching')" class="px-3 py-1.5 rounded-lg font-medium yt-chip">
+            👀 Смотрю
+          </button>
+          <button id="filter-planned" onclick="setStatusFilter('planned')" class="px-3 py-1.5 rounded-lg font-medium yt-chip">
+            📌 В планах
+          </button>
+          <button id="filter-done" onclick="setStatusFilter('done')" class="px-3 py-1.5 rounded-lg font-medium yt-chip">
+            ✅ Выполнено
+          </button>
+        </div>
+
+        <select id="sort-select" onchange="renderItems()"
+          class="px-3 py-1.5 rounded-lg bg-[#272727] hover:bg-[#3f3f3f] text-[#f1f1f1] font-medium outline-none border border-white/10 cursor-pointer">
+          <option value="newest">Сортировка: Новые</option>
+          <option value="status">По статусу (Смотрю → В планах → Выполнено)</option>
+          <option value="rating">По оценке (высокая → низкая)</option>
+          <option value="title">По названию (А–Я)</option>
+          <option value="year">По году выхода</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Полоса быстрых тегов -->
+    <div id="tag-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mb-4"></div>
+
+    <!-- Сетка карточек (как сетка видео на главной YouTube) -->
+    <div id="wishlist-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-7">
+      <!-- Карточки рендерятся через JS -->
+    </div>
+
+    <!-- Пустое состояние -->
+    <div id="empty-state" class="hidden text-center py-16 px-4 rounded-xl bg-[#181818] border border-white/10">
+      <div class="text-4xl mb-2.5">🎬</div>
+      <h3 class="text-base font-bold text-white">Здесь пока пусто</h3>
+      <p class="text-xs sm:text-sm text-[#aaaaaa] max-w-md mx-auto mt-1 mb-4">
+        Добавь скриншот фильма, сериала, аниме, игры для ПК или предмета — карточка соберётся автоматически.
+      </p>
+      <button onclick="openAddModal()" class="px-4 py-2 rounded-full bg-[#f1f1f1] hover:bg-white text-[#0f0f0f] font-bold text-xs sm:text-sm transition-colors">
+        ＋ Добавить карточку
+      </button>
+    </div>
+  </main>
+
+  <!-- Модальное окно добавления / редактирования карточки -->
+  <div id="item-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md overflow-y-auto">
+    <div class="relative w-full max-w-4xl bg-[#181818] border border-white/15 rounded-2xl shadow-2xl overflow-hidden my-auto">
+      
+      <!-- Шапка модального окна -->
+      <div class="px-5 sm:px-7 py-4 border-b border-white/10 flex items-center justify-between bg-[#181818]">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">✨</span>
+          <h3 id="modal-heading" class="text-lg font-bold text-white">Добавить по скриншоту</h3>
+        </div>
+        <button onclick="closeAddModal()" class="w-9 h-9 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-[#aaaaaa] hover:text-white flex items-center justify-center transition-colors">
+          ✕
+        </button>
+      </div>
+
+      <!-- Тело модального окна -->
+      <div class="p-5 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 max-h-[84vh] overflow-y-auto">
+        
+        <!-- Левая колонка: Скриншот и сканер AI -->
+        <div class="lg:col-span-5 flex flex-col gap-3">
+          <label class="text-xs font-bold uppercase tracking-wider text-[#aaaaaa]">
+            Скриншот / Изображение
+          </label>
+
+          <div id="modal-drop-area"
+            onclick="document.getElementById('file-input').click()"
+            class="relative aspect-[4/3] rounded-xl border-2 border-dashed border-white/20 hover:border-[#3ea6ff] bg-[#121212] flex flex-col items-center justify-center overflow-hidden cursor-pointer group transition-all">
+            
+            <input id="file-input" type="file" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+
+            <div id="upload-placeholder" class="p-4 sm:p-5 text-center w-full">
+              <div class="w-12 h-12 rounded-full bg-[#272727] group-hover:bg-[#3f3f3f] text-2xl flex items-center justify-center mx-auto mb-3 transition-colors">
+                🖼️
+              </div>
+              <p class="text-sm font-semibold text-[#f1f1f1]">Нажми, перетащи или вставь (Ctrl+V)</p>
+              <p class="text-xs text-[#888888] mt-1">PNG, JPG, WEBP — скриншот страницы, игры или кадра</p>
+              <button type="button" id="paste-clipboard-btn" onclick="event.stopPropagation(); pasteImageFromClipboard()"
+                class="mt-3.5 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-xs font-semibold text-white transition-all">
+                <span>📋</span>
+                <span>Вставить из буфера</span>
+              </button>
+            </div>
+
+            <img id="preview-image" src="" alt="Превью скриншота" class="hidden w-full h-full object-cover">
+
+            <div id="ai-scanning-overlay" class="hidden absolute inset-0 bg-black/80 backdrop-blur-xs flex flex-col items-center justify-center p-4 text-center">
+              <div class="scanner-beam"></div>
+              <div class="w-10 h-10 rounded-full border-2 border-[#ff0033] border-t-transparent animate-spin mb-3"></div>
+              <p class="text-sm font-bold text-white">ИИ изучает скриншот...</p>
+              <p id="ai-scan-step" class="text-xs text-[#aaaaaa] mt-1">Определяю раздел, название и детали</p>
+            </div>
+          </div>
+
+          <div id="image-actions" class="hidden flex flex-wrap items-center gap-2">
+            <button type="button" onclick="document.getElementById('file-input').click()"
+              class="flex-1 min-w-[100px] py-2 px-3 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-xs font-semibold text-[#f1f1f1] transition-all">
+              Заменить фото
+            </button>
+            <button type="button" onclick="pasteImageFromClipboard()"
+              class="py-2 px-3 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-xs font-semibold text-[#f1f1f1] transition-all">
+              📋 Вставить
+            </button>
+            <button type="button" id="reanalyze-btn" onclick="reanalyzeCurrentImage()"
+              class="flex-1 min-w-[130px] py-2 px-3 rounded-full bg-[#3ea6ff]/15 hover:bg-[#3ea6ff]/25 border border-[#3ea6ff]/35 text-xs font-semibold text-[#7cc4ff] transition-all">
+              ✨ Пересканировать AI
+            </button>
+          </div>
+
+          <!-- Быстрая настройка Gemini API ключа -->
+          <div class="p-3 rounded-xl bg-[#121212] border border-white/10 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="gemini-api-key-input" class="text-[11px] font-bold text-[#aaaaaa]">
+                🔑 Gemini API Key (для ИИ-поиска)
+              </label>
+              <button type="button" onclick="saveGeminiApiKeyFromUI()"
+                class="px-2.5 py-0.5 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-[11px] font-bold text-white transition-colors">
+                Сохранить ключ
+              </button>
+            </div>
+            <input id="gemini-api-key-input" type="password" placeholder="AIza... (сохраняется в этом браузере)"
+              class="w-full px-2.5 py-1.5 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-xs text-white">
+          </div>
+
+          <div id="ai-status-box" class="hidden rounded-xl p-3 text-xs border"></div>
+        </div>
+
+        <!-- Правая колонка: Динамическая форма полей -->
+        <form id="wishlist-form" onsubmit="saveWishlistItem(event)" class="lg:col-span-7 flex flex-col gap-4">
+          <input type="hidden" id="edit-item-id" value="">
+
+          <!-- Выбор раздела -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-[#aaaaaa] mb-1.5">
+              Раздел вишлиста
+            </label>
+            <div id="form-category-pills" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+          </div>
+
+          <!-- Название, Год / Цена и Статус -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-6">
+              <label for="field-title" class="block text-xs font-semibold text-[#cccccc] mb-1">Название *</label>
+              <input id="field-title" type="text" required placeholder="Например: Дюна 2 или Baldur's Gate 3"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-white/15 focus:border-[#3ea6ff] outline-none text-sm text-white">
+            </div>
+
+            <div class="sm:col-span-3">
+              <label for="field-year" class="block text-xs font-semibold text-[#cccccc] mb-1">Год выхода</label>
+              <input id="field-year" type="text" placeholder="2024"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-white/15 focus:border-[#3ea6ff] outline-none text-sm text-white">
+            </div>
+
+            <div class="sm:col-span-3">
+              <label for="field-status" class="block text-xs font-semibold text-[#cccccc] mb-1">Статус</label>
+              <select id="field-status" onchange="updateEpisodicWatchFieldsVisibility()"
+                class="w-full px-3 py-2.5 rounded-xl bg-[#121212] border border-white/15 focus:border-[#3ea6ff] outline-none text-sm text-white">
+                <option value="planned">📌 В планах</option>
+                <option value="watching">👀 Смотрю</option>
+                <option value="done">✅ Выполнено</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Оценки Кинопоиск и IMDb (для Фильмов, Сериалов и Аниме) -->
+          <div id="group-cinema-ratings" class="grid grid-cols-2 gap-3 bg-[#121212] p-3.5 rounded-xl border border-white/10">
+            <div>
+              <label for="field-kp-rating" class="block text-xs font-semibold text-amber-300 mb-1">🎬 Оценка Кинопоиск</label>
+              <input id="field-kp-rating" type="text" placeholder="Например: 8.4"
+                class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-amber-400 outline-none text-sm text-white">
+            </div>
+            <div>
+              <label for="field-imdb-rating" class="block text-xs font-semibold text-yellow-200 mb-1">⭐ Оценка IMDb</label>
+              <input id="field-imdb-rating" type="text" placeholder="Например: 8.6"
+                class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-yellow-400 outline-none text-sm text-white">
+            </div>
+          </div>
+
+          <!-- Блок для ИГР (Строго ПК: Metacritic и Steam) -->
+          <div id="group-game-meta" class="hidden space-y-3 bg-[#121212] p-3.5 rounded-xl border border-white/10">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="field-metacritic-rating" class="block text-xs font-semibold text-violet-300 mb-1">🎯 Metacritic (ПК)</label>
+                <input id="field-metacritic-rating" type="text" placeholder="Например: 96 / 100"
+                  class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-violet-400 outline-none text-sm text-white">
+              </div>
+              <div>
+                <label for="field-steam-rating" class="block text-xs font-semibold text-sky-300 mb-1">💨 Steam (ПК)</label>
+                <input id="field-steam-rating" type="text" placeholder="Например: 96% (Крайне положит.)"
+                  class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-sky-400 outline-none text-sm text-white">
+              </div>
+              <div>
+                <label for="field-game-genre" class="block text-xs font-semibold text-[#cccccc] mb-1">Жанр игры</label>
+                <input id="field-game-genre" type="text" placeholder="RPG, Экшен, Шутер..."
+                  class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-sm text-white">
+              </div>
+            </div>
+            <div>
+              <label for="field-game-platform" class="block text-xs font-semibold text-[#aaaaaa] mb-1">Платформа</label>
+              <input id="field-game-platform" type="text" value="ПК" readonly
+                class="w-full px-3 py-2 rounded-lg bg-[#1f1f1f] border border-white/10 text-sm text-white font-semibold cursor-not-allowed">
+            </div>
+          </div>
+
+          <!-- Цена и Ссылка на источник -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div id="group-price">
+              <label for="field-price" class="block text-xs font-semibold text-[#cccccc] mb-1">Цена / Бюджет</label>
+              <input id="field-price" type="text" placeholder="≈ 2 990 ₽"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-white/15 focus:border-[#3ea6ff] outline-none text-sm text-white">
+            </div>
+            <div>
+              <label for="field-link" class="block text-xs font-semibold text-[#cccccc] mb-1">🔗 Ссылка на тайтл, игру или товар</label>
+              <input id="field-link" type="url" placeholder="https://..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-white/15 focus:border-[#3ea6ff] outline-none text-sm text-white">
+            </div>
+          </div>
+
+          <!-- Специфичные поля для СЕРИАЛОВ и АНИМЕ (Сезоны и серии) -->
+          <div id="group-series-meta" class="hidden space-y-3 bg-[#121212] p-3.5 rounded-xl border border-white/10">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="field-seasons" class="block text-xs font-semibold text-[#7cc4ff] mb-1">Всего сезонов</label>
+                <input id="field-seasons" type="text" placeholder="Например: 3 сезона"
+                  class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-sm text-white">
+              </div>
+              <div>
+                <label for="field-episodes" class="block text-xs font-semibold text-[#7cc4ff] mb-1">Количество серий</label>
+                <input id="field-episodes" type="text" placeholder="Например: 24 серии"
+                  class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-sm text-white">
+              </div>
+            </div>
+
+            <!-- Выбор текущего сезона и серии при статусе «Смотрю» -->
+            <div id="group-watching-episode" class="hidden grid-cols-2 gap-3 pt-2 border-t border-white/10">
+              <div>
+                <label for="field-current-season" class="block text-xs font-semibold text-cyan-300 mb-1">👀 Текущий сезон</label>
+                <input id="field-current-season" type="number" min="1" step="1" placeholder="1"
+                  class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-cyan-400 outline-none text-sm text-white">
+              </div>
+              <div>
+                <label for="field-current-episode" class="block text-xs font-semibold text-cyan-300 mb-1">🎞️ Просмотрено серий</label>
+                <input id="field-current-episode" type="number" min="0" step="1" placeholder="1"
+                  class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-cyan-400 outline-none text-sm text-white">
+              </div>
+            </div>
+
+            <!-- Просмотрено и осталось сезонов -->
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
+              <div>
+                <label for="field-watched-seasons" class="block text-xs font-semibold text-emerald-400 mb-1">Посмотрено сезонов</label>
+                <input id="field-watched-seasons" type="number" min="0" step="1" placeholder="0"
+                  class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-emerald-500 outline-none text-sm text-white">
+              </div>
+              <div>
+                <label for="field-remaining-seasons" class="block text-xs font-semibold text-amber-400 mb-1">Осталось сезонов</label>
+                <input id="field-remaining-seasons" type="number" min="0" step="1" placeholder="Авто или вручную"
+                  class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-amber-500 outline-none text-sm text-white">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+              <div>
+                <label for="field-show-status" class="block text-xs font-semibold text-[#cccccc] mb-1">Статус проекта</label>
+                <select id="field-show-status"
+                  class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-sm text-white">
+                  <option value="continuing">🔄 Ещё будут сезоны</option>
+                  <option value="ended">🏁 Закончился, новых сезонов не будет</option>
+                </select>
+              </div>
+              <div>
+                <label for="field-next-season-state" class="block text-xs font-semibold text-[#cccccc] mb-1">Новый сезон</label>
+                <select id="field-next-season-state"
+                  class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-sm text-white">
+                  <option value="none">Нет анонса нового сезона</option>
+                  <option value="released">🆕 Вышел новый сезон</option>
+                  <option value="upcoming">🗓️ Ожидается новый сезон</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label for="field-next-season-date" class="block text-xs font-semibold text-[#cccccc] mb-1">Дата нового сезона</label>
+              <input id="field-next-season-date" type="text" placeholder="Например: 14 мая 2027 или осень 2027"
+                class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-sm text-white">
+            </div>
+          </div>
+
+          <!-- Специфичное поле ТОЛЬКО ДЛЯ АНИМЕ: Русские озвучки -->
+          <div id="group-anime-dubs" class="hidden bg-[#121212] p-3.5 rounded-xl border border-white/10">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="field-dubs" class="text-xs font-semibold text-fuchsia-300">
+                🎙️ Русские озвучки (студии)
+              </label>
+              <span class="text-[11px] text-[#888888]">через запятую</span>
+            </div>
+            <input id="field-dubs" type="text" placeholder="AniLibria, Студийная Банда, AniDUB, Crunchyroll..."
+              class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-fuchsia-400 outline-none text-sm text-white">
+          </div>
+
+          <!-- Описание -->
+          <div id="group-description">
+            <label for="field-description" class="block text-xs font-semibold text-[#cccccc] mb-1">Описание / Сюжет</label>
+            <textarea id="field-description" rows="2" placeholder="Краткое описание сюжета или особенности..."
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#121212] border border-white/15 focus:border-[#3ea6ff] outline-none text-sm text-white resize-none"></textarea>
+          </div>
+
+          <!-- Характеристики и параметры (для Игр, Техники и Предметов) -->
+          <div id="group-specs" class="hidden bg-[#121212] p-3.5 rounded-xl border border-white/10">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold text-emerald-400">
+                ⚙️ Характеристики / Системные требования / Параметры
+              </label>
+              <button type="button" onclick="addSpecRow()" class="text-xs font-semibold text-[#3ea6ff] hover:underline">
+                + Добавить параметр
+              </button>
+            </div>
+            <div id="specs-list" class="flex flex-col gap-2 max-h-40 overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- Заметка и теги -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="field-note" class="block text-xs font-semibold text-[#cccccc] mb-1">📝 Личная заметка</label>
+              <input id="field-note" type="text" placeholder="Например: купить по скидке / смотреть в 4K"
+                class="w-full px-3.5 py-2 rounded-xl bg-[#121212] border border-white/15 focus:border-[#3ea6ff] outline-none text-sm text-white">
+            </div>
+            <div>
+              <label for="field-tags" class="block text-xs font-semibold text-[#cccccc] mb-1">🏷️ Теги (через запятую)</label>
+              <input id="field-tags" type="text" placeholder="кооп, шедевр, сюжет, скидка"
+                class="w-full px-3.5 py-2 rounded-xl bg-[#121212] border border-white/15 focus:border-[#3ea6ff] outline-none text-sm text-white">
+            </div>
+          </div>
+
+          <!-- Кнопки сохранения -->
+          <div class="flex items-center justify-end gap-3 pt-3 border-t border-white/10 mt-auto">
+            <button type="button" onclick="closeAddModal()"
+              class="px-4 py-2 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-[#f1f1f1] font-medium text-sm transition-colors">
+              Отмена
+            </button>
+            <button type="submit"
+              class="px-5 py-2 rounded-full bg-[#f1f1f1] hover:bg-white text-[#0f0f0f] font-bold text-sm transition-all active:scale-95">
+              Сохранить в вишлист
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно быстрого выбора сезона и серии при нажатии 👀 -->
+  <div id="quick-watch-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+    <div class="w-full max-w-md bg-[#181818] border border-white/15 rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">👀 На чём остановились?</h3>
+        <button type="button" onclick="closeQuickWatchModal()" class="w-8 h-8 rounded-full bg-[#272727] text-[#aaaaaa] hover:text-white flex items-center justify-center">✕</button>
+      </div>
+      <p id="quick-watch-subtitle" class="text-xs text-[#aaaaaa]"></p>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label for="quick-watch-season" class="block text-xs font-semibold text-[#7cc4ff] mb-1">Сезон</label>
+          <input id="quick-watch-season" type="number" min="1" value="1"
+            class="w-full px-3 py-2 rounded-xl bg-[#121212] border border-white/15 focus:border-[#3ea6ff] outline-none text-sm text-white">
+        </div>
+        <div>
+          <label for="quick-watch-episode" class="block text-xs font-semibold text-cyan-300 mb-1">Серия</label>
+          <input id="quick-watch-episode" type="number" min="0" value="1"
+            class="w-full px-3 py-2 rounded-xl bg-[#121212] border border-white/15 focus:border-cyan-400 outline-none text-sm text-white">
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeQuickWatchModal()" class="px-4 py-2 rounded-full bg-[#272727] text-xs font-medium text-[#f1f1f1]">Отмена</button>
+        <button type="button" onclick="saveQuickWatchProgress()" class="px-4 py-2 rounded-full bg-[#f1f1f1] hover:bg-white text-xs font-bold text-[#0f0f0f]">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно просмотра полной карточки -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto" onclick="if(event.target.id==='detail-modal') closeDetailModal()">
+    <div id="detail-content" class="relative w-full max-w-2xl bg-[#181818] border border-white/15 rounded-2xl shadow-2xl overflow-hidden my-auto"></div>
+  </div>
+
+  <!-- Модальное окно сохранения в GitHub и синхронизации между устройствами -->
+  <div id="share-sync-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto" onclick="if(event.target.id==='share-sync-modal') closeShareSyncModal()">
+    <div class="relative w-full max-w-lg bg-[#181818] border border-white/15 rounded-2xl shadow-2xl p-5 sm:p-7 text-[#f1f1f1] my-auto">
+      <div class="flex items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🐙</span>
+          <div>
+            <h3 class="text-lg font-bold text-white">Сохранение на сайт GitHub</h3>
+            <p class="text-xs text-[#aaaaaa]">Общий файл сохранений <code class="text-white">wishlist-data.json</code> для всех устройств</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeShareSyncModal()" class="w-9 h-9 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-[#aaaaaa] hover:text-white flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="p-3.5 rounded-xl bg-[#121212] border border-white/10 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#aaaaaa]">
+              1. Автозагрузка из GitHub
+            </span>
+            <button type="button" onclick="loadFromGitHubSite(true)"
+              class="px-3 py-1 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-[11px] font-bold text-white transition-colors">
+              🔄 Загрузить с GitHub сейчас
+            </button>
+          </div>
+          <p class="text-[11px] text-[#aaaaaa] leading-relaxed">
+            При каждом открытии сайта на любом устройстве вишлист автоматически проверяет файл <code class="text-white">wishlist-data.json</code> рядом со страницей и загружает единый список карточек.
+          </p>
+          <div id="github-site-status" class="text-[11px] font-semibold text-[#7cc4ff]">
+            Статус файла сохранений: проверка...
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-[#121212] border border-white/10 space-y-2.5">
+          <label class="block text-xs font-bold uppercase tracking-wider text-[#aaaaaa]">
+            2. Прямая запись файла сохранений в репозиторий GitHub
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input id="gh-owner-input" type="text" placeholder="Владелец (например: kentofik2000-cell)"
+              class="px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-xs text-white">
+            <input id="gh-repo-input" type="text" placeholder="Репозиторий (например: kentofik-wishlist)"
+              class="px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-xs text-white">
+          </div>
+          <input id="gh-token-input" type="password" placeholder="GitHub Token (Fine-grained с Contents: Read & Write)"
+            class="w-full px-3 py-2 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-xs text-white">
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="saveWishlistToGitHubRepo(false)"
+              class="flex-1 py-2 px-3.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors">
+              💾 Сохранить токен и записать в GitHub
+            </button>
+            <button type="button" onclick="downloadGitHubSaveFile()"
+              class="py-2 px-3 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-white text-xs font-bold transition-colors">
+              ⬇️ Скачать JSON
+            </button>
+          </div>
+          <p class="text-[11px] text-[#aaaaaa] leading-relaxed">
+            После сохранения токена каждая новая или изменённая карточка будет автоматически записываться в <code class="text-white">wishlist-data.json</code> в вашем репозитории.
+          </p>
+          <div id="gh-save-status" class="hidden text-xs font-semibold"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. КОНФИГУРАЦИЯ РАЗДЕЛОВ И НАЧАЛЬНЫЕ ДЕМО-ДАННЫЕ
+    // =========================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const tone = type === 'error'
+        ? 'bg-[#2a1215] border-[#ff4e6a]/40 text-[#ff9aa8]'
+        : type === 'success'
+          ? 'bg-[#10241b] border-emerald-500/40 text-emerald-300'
+          : 'bg-[#181818] border-white/15 text-[#f1f1f1]';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 ${tone}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    async function handleAvatarUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file || !file.type.startsWith('image/')) return;
+      try {
+        const dataUrl = await compressImageToDataUrl(file, 256);
+        const img = document.getElementById('brand-avatar-img');
+        const svg = document.getElementById('brand-avatar-svg');
+        if (img && svg) {
+          img.src = dataUrl;
+          img.classList.remove('hidden');
+          svg.classList.add('hidden');
+        }
+        try {
+          localStorage.setItem('kentofik_avatar_data_url', dataUrl);
+        } catch (_) {}
+      } catch (_) {}
+    }
+
+    function restoreSavedAvatar() {
+      try {
+        const saved = localStorage.getItem('kentofik_avatar_data_url');
+        if (saved) {
+          const img = document.getElementById('brand-avatar-img');
+          const svg = document.getElementById('brand-avatar-svg');
+          if (img && svg) {
+            img.src = saved;
+            img.classList.remove('hidden');
+            svg.classList.add('hidden');
+          }
+        }
+      } catch (_) {}
+    }
+
+    const CATEGORIES = [
+      { id: 'all', label: 'Все разделы', icon: '✨', color: 'indigo' },
+      { id: 'movies', label: 'Фильмы', icon: '🎬', color: 'amber' },
+      { id: 'series', label: 'Сериалы', icon: '📺', color: 'cyan' },
+      { id: 'anime', label: 'Аниме', icon: '⛩️', color: 'fuchsia' },
+      { id: 'games', label: 'Игры (ПК)', icon: '🎮', color: 'violet' },
+      { id: 'items', label: 'Предметы', icon: '🎁', color: 'rose' },
+      { id: 'tech', label: 'Техника', icon: '💻', color: 'emerald' }
+    ];
+
+    const CATEGORY_META = {
+      movies: { label: 'Фильм', icon: '🎬', badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+      series: { label: 'Сериал', icon: '📺', badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30' },
+      anime: { label: 'Аниме', icon: '⛩️', badge: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30' },
+      games: { label: 'Игра (ПК)', icon: '🎮', badge: 'bg-violet-500/15 text-violet-300 border-violet-500/30' },
+      items: { label: 'Предмет', icon: '🎁', badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30' },
+      tech: { label: 'Техника', icon: '💻', badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' }
+    };
+
+    const INITIAL_DEMO_ITEMS = [
+      {
+        id: 'demo-1',
+        category: 'anime',
+        status: 'planned',
+        title: 'Провожающая в последний путь Фрирен',
+        year: '2023',
+        kpRating: '8.8',
+        imdbRating: '8.9',
+        seasons: '1 сезон',
+        episodes: '28 серий',
+        watchedSeasons: 1,
+        remainingSeasons: 1,
+        currentSeason: 1,
+        currentEpisode: 12,
+        showStatus: 'continuing',
+        nextSeasonState: 'upcoming',
+        nextSeasonDate: '2026–2027 (по данным анонсов)',
+        dubs: ['AniLibria', 'Студийная Банда', 'AniDUB', 'Crunchyroll', 'Dream Cast'],
+        description: 'После десятилетнего похода и победы над Королём демонов эльфийская волшебница Фрирен отправляется в новое путешествие, чтобы лучше понять людей и ценность быстротечных мгновений жизни.',
+        price: '',
+        link: '',
+        note: 'Смотреть в озвучке AniLibria',
+        tags: ['фэнтези', 'шедевр'],
+        specs: [],
+        image: '',
+        completed: false,
+        createdAt: Date.now() - 400000
+      },
+      {
+        id: 'demo-game-1',
+        category: 'games',
+        status: 'planned',
+        title: "Baldur's Gate 3",
+        year: '2023',
+        metacriticRating: '96 / 100',
+        steamRating: '96% (Крайне положит.)',
+        gameGenre: 'CRPG / Пошаговая тактика',
+        gamePlatform: 'ПК',
+        description: 'Масштабная ролевая игра во вселенной Dungeons & Dragons с высокой свободой выбора и кооперативным режимом.',
+        price: '1 999 ₽',
+        link: 'https://store.steampowered.com/app/1086940/Baldurs_Gate_3/',
+        note: 'Пройти в кооперативе на ПК',
+        tags: ['кооп', 'сюжет', 'rpg'],
+        specs: [
+          { key: 'ОС', value: 'Windows 10 64-bit' },
+          { key: 'Видеокарта', value: 'RTX 2060 Super / RX 5700 XT' },
+          { key: 'Место на диске', value: '150 ГБ SSD' }
+        ],
+        image: '',
+        completed: false,
+        createdAt: Date.now() - 350000
+      },
+      {
+        id: 'demo-2',
+        category: 'tech',
+        status: 'planned',
+        title: 'Sony WH-1000XM5 Wireless',
+        year: '',
+        seasons: '',
+        episodes: '',
+        watchedSeasons: 0,
+        remainingSeasons: 0,
+        showStatus: 'continuing',
+        nextSeasonState: 'none',
+        nextSeasonDate: '',
+        dubs: [],
+        description: 'Полноразмерные беспроводные наушники с флагманским активным шумоподавлением на базе двух процессоров и 8 микрофонов.',
+        price: '≈ 32 900 ₽',
+        link: '',
+        note: 'Дождаться скидки',
+        tags: ['звук', 'гаджеты'],
+        specs: [
+          { key: 'Тип подключения', value: 'Bluetooth 5.2 (LDAC, AAC, SBC), 3.5 мм' },
+          { key: 'Автономность', value: 'До 30 часов с ANC / 40 часов без ANC' },
+          { key: 'Драйверы', value: '30 мм из углеродного волокна' },
+          { key: 'Вес', value: '250 г' }
+        ],
+        image: '',
+        completed: false,
+        createdAt: Date.now() - 300000
+      },
+      {
+        id: 'demo-3',
+        category: 'series',
+        status: 'watching',
+        title: 'Разделение (Severance)',
+        year: '2022',
+        kpRating: '8.3',
+        imdbRating: '8.7',
+        seasons: '2 сезона',
+        episodes: '19 серий',
+        watchedSeasons: 1,
+        remainingSeasons: 1,
+        currentSeason: 2,
+        currentEpisode: 3,
+        showStatus: 'continuing',
+        nextSeasonState: 'released',
+        nextSeasonDate: '2025 (2 сезон вышел)',
+        dubs: [],
+        description: 'Сотрудники загадочной корпорации Lumon Industries проходят процедуру «разделения», отделяющую их рабочие воспоминания от личной жизни.',
+        price: '',
+        link: '',
+        note: '',
+        tags: ['триллер', 'фантастика'],
+        specs: [],
+        image: '',
+        completed: false,
+        createdAt: Date.now() - 200000
+      },
+      {
+        id: 'demo-4',
+        category: 'movies',
+        status: 'done',
+        title: 'Дюна: Часть вторая',
+        year: '2024',
+        kpRating: '8.4',
+        imdbRating: '8.5',
+        seasons: '',
+        episodes: '',
+        watchedSeasons: 0,
+        remainingSeasons: 0,
+        showStatus: 'continuing',
+        nextSeasonState: 'none',
+        nextSeasonDate: '',
+        dubs: [],
+        description: 'Пол Атрейдес объединяется с Чани и фременами, чтобы отомстить заговорщикам, уничтожившим его семью, и предотвратить страшное будущее.',
+        price: '',
+        link: '',
+        note: '',
+        tags: ['фантастика'],
+        specs: [],
+        image: '',
+        completed: true,
+        createdAt: Date.now() - 100000
+      }
+    ];
+
+    // =========================================================
+    // 2. ХРАНИЛИЩЕ ДАННЫХ И АВТОСИНХРОНИЗАЦИЯ С GITHUB
+    // =========================================================
+    let wishlistItems = [];
+    let activeCategory = 'all';
+    let statusFilter = 'all'; // 'all' | 'watching' | 'planned' | 'done'
+    let activeTagFilter = '';
+    let selectedFormCategory = 'movies';
+    let currentPreviewBase64 = '';
+    let quickWatchItemId = null;
+    let dbInstance = null;
+    let autoGithubTimer = null;
+
+    const STORAGE_FALLBACK_KEY = 'kentofik_wishlist_items_v1';
+    const SEEDED_FLAG_KEY = 'kentofik_wishlist_seeded_v1';
+    const GH_OWNER_KEY = 'kentofik_gh_owner';
+    const GH_REPO_KEY = 'kentofik_gh_repo';
+    const GH_TOKEN_KEY = 'kentofik_gh_token';
+    const GEMINI_KEY_STORAGE = 'kentofik_gemini_api_key';
+    let memoryFallbackItems = null;
+
+    function getEffectiveGeminiApiKey() {
+      if (typeof apiKey === 'string' && apiKey.trim().length > 0) {
+        return apiKey.trim();
+      }
+      try {
+        const fromStorage = localStorage.getItem(GEMINI_KEY_STORAGE);
+        if (fromStorage && fromStorage.trim().length > 0) {
+          return fromStorage.trim();
+        }
+      } catch (_) {}
+      const inputEl = document.getElementById('gemini-api-key-input');
+      if (inputEl && inputEl.value.trim().length > 0) {
+        return inputEl.value.trim();
+      }
+      return '';
+    }
+
+    function restoreGeminiApiKeyToUI() {
+      const inputEl = document.getElementById('gemini-api-key-input');
+      if (!inputEl) return;
+      try {
+        const saved = localStorage.getItem(GEMINI_KEY_STORAGE) || '';
+        if (saved) inputEl.value = saved;
+      } catch (_) {}
+    }
+
+    function saveGeminiApiKeyFromUI() {
+      const inputEl = document.getElementById('gemini-api-key-input');
+      const statusBox = document.getElementById('ai-status-box');
+      if (!inputEl) return;
+      const val = inputEl.value.trim();
+      try {
+        if (val) {
+          localStorage.setItem(GEMINI_KEY_STORAGE, val);
+        } else {
+          localStorage.removeItem(GEMINI_KEY_STORAGE);
+        }
+      } catch (_) {}
+
+      if (statusBox) {
+        statusBox.className = 'rounded-xl p-3 text-xs border bg-emerald-950/50 border-emerald-500/30 text-emerald-300';
+        statusBox.innerHTML = val
+          ? '🔑 Ключ Gemini сохранён в браузере.'
+          : '🔑 Ключ очищен.';
+        statusBox.classList.remove('hidden');
+      }
+    }
+
+    function detectGitHubDefaults() {
+      let owner = '';
+      let repo = '';
+      try {
+        owner = localStorage.getItem(GH_OWNER_KEY) || '';
+        repo = localStorage.getItem(GH_REPO_KEY) || '';
+      } catch (_) {}
+
+      const host = window.location.hostname || '';
+      const pathParts = (window.location.pathname || '').split('/').filter(Boolean);
+      if (!owner && host.endsWith('.github.io')) {
+        owner = host.replace('.github.io', '');
+      }
+      if (!repo && host.endsWith('.github.io') && pathParts.length > 0) {
+        repo = pathParts[0];
+      }
+      if (!owner) owner = 'kentofik2000-cell';
+      if (!repo) repo = 'kentofik-wishlist';
+      return { owner, repo };
+    }
+
+    function updateGitHubAutoIndicator() {
+      const indicator = document.getElementById('github-auto-indicator');
+      if (!indicator) return;
+      try {
+        const token = localStorage.getItem(GH_TOKEN_KEY) || '';
+        if (token.trim()) {
+          indicator.classList.remove('hidden');
+        } else {
+          indicator.classList.add('hidden');
+        }
+      } catch (_) {}
+    }
+
+    function scheduleAutoSaveToGitHub() {
+      let token = '';
+      try {
+        token = localStorage.getItem(GH_TOKEN_KEY) || '';
+      } catch (_) {}
+      if (!token.trim()) return;
+
+      const indicator = document.getElementById('github-auto-indicator');
+      if (indicator) {
+        indicator.classList.remove('hidden');
+        indicator.textContent = '⏳ GitHub...';
+      }
+
+      clearTimeout(autoGithubTimer);
+      autoGithubTimer = setTimeout(() => {
+        saveWishlistToGitHubRepo(true);
+      }, 900);
+    }
+
+    function readFallbackItems() {
+      if (Array.isArray(memoryFallbackItems)) {
+        return [...memoryFallbackItems];
+      }
+      try {
+        const raw = localStorage.getItem(STORAGE_FALLBACK_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            memoryFallbackItems = [...parsed];
+            return [...parsed];
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function writeFallbackItems(items) {
+      memoryFallbackItems = [...items];
+      try {
+        localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(items));
+      } catch (_) {
+        try {
+          const lightItems = items.map(it => ({ ...it, image: '' }));
+          localStorage.setItem(STORAGE_FALLBACK_KEY, JSON.stringify(lightItems));
+        } catch (_) {}
+      }
+    }
+
+    function openDatabase() {
+      if (dbInstance) return Promise.resolve(dbInstance);
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) return resolve(null);
+        try {
+          const req = indexedDB.open('SmartWishlistAI_DB', 2);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('items')) {
+              db.createObjectStore('items', { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = (e) => {
+            dbInstance = e.target.result;
+            resolve(dbInstance);
+          };
+          req.onerror = () => resolve(null);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    function idbGetAll(db) {
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction('items', 'readonly');
+          const store = tx.objectStore('items');
+          const req = store.getAll();
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+          req.onerror = () => resolve(null);
+        } catch (_) {
+          resolve(null);
+        }
+      });
+    }
+
+    function idbPutItem(db, item) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(false);
+        try {
+          const tx = db.transaction('items', 'readwrite');
+          const store = tx.objectStore('items');
+          const req = store.put(item);
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => resolve(false);
+        } catch (_) {
+          resolve(false);
+        }
+      });
+    }
+
+    function idbDeleteItem(db, id) {
+      return new Promise((resolve) => {
+        if (!db) return resolve(false);
+        try {
+          const tx = db.transaction('items', 'readwrite');
+          const store = tx.objectStore('items');
+          const req = store.delete(id);
+          req.onsuccess = () => resolve(true);
+          req.onerror = () => resolve(false);
+        } catch (_) {
+          resolve(false);
+        }
+      });
+    }
+
+    function normalizeItemShape(item) {
+      const status = item.status || (item.completed ? 'done' : 'planned');
+      return {
+        ...item,
+        status,
+        completed: status === 'done',
+        tags: Array.isArray(item.tags) ? item.tags : [],
+        specs: Array.isArray(item.specs) ? item.specs : []
+      };
+    }
+
+    async function loadAllItemsFromDB() {
+      const db = await openDatabase();
+      const idbItems = db ? await idbGetAll(db) : null;
+      const fallbackItems = readFallbackItems();
+
+      let wasSeeded = false;
+      try {
+        wasSeeded = localStorage.getItem(SEEDED_FLAG_KEY) === '1';
+      } catch (_) {}
+
+      if (idbItems && idbItems.length > 0) {
+        wishlistItems = idbItems.map(normalizeItemShape).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+        writeFallbackItems(wishlistItems);
+        return;
+      }
+
+      if (fallbackItems && fallbackItems.length > 0) {
+        wishlistItems = fallbackItems.map(normalizeItemShape).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+        if (db) {
+          for (const item of wishlistItems) {
+            await idbPutItem(db, item);
+          }
+        }
+        return;
+      }
+
+      if (wasSeeded) {
+        wishlistItems = [];
+        return;
+      }
+
+      wishlistItems = INITIAL_DEMO_ITEMS.map(normalizeItemShape);
+      writeFallbackItems(wishlistItems);
+      try {
+        localStorage.setItem(SEEDED_FLAG_KEY, '1');
+      } catch (_) {}
+
+      if (db) {
+        for (const item of wishlistItems) {
+          await idbPutItem(db, item);
+        }
+      }
+    }
+
+    async function persistItemToDB(item, triggerGithub = true) {
+      const normalized = normalizeItemShape(item);
+      const idx = wishlistItems.findIndex(i => i.id === normalized.id);
+      if (idx !== -1) {
+        wishlistItems[idx] = normalized;
+      } else {
+        wishlistItems.unshift(normalized);
+      }
+      wishlistItems.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+      writeFallbackItems(wishlistItems);
+
+      try {
+        localStorage.setItem(SEEDED_FLAG_KEY, '1');
+      } catch (_) {}
+
+      const db = await openDatabase();
+      await idbPutItem(db, normalized);
+
+      if (triggerGithub) {
+        scheduleAutoSaveToGitHub();
+      }
+    }
+
+    async function removeItemFromDB(id, triggerGithub = true) {
+      wishlistItems = wishlistItems.filter(i => i.id !== id);
+      writeFallbackItems(wishlistItems);
+
+      try {
+        localStorage.setItem(SEEDED_FLAG_KEY, '1');
+      } catch (_) {}
+
+      const db = await openDatabase();
+      await idbDeleteItem(db, id);
+
+      if (triggerGithub) {
+        scheduleAutoSaveToGitHub();
+      }
+    }
+
+    function setGitHubSiteStatus(msg) {
+      const el = document.getElementById('github-site-status');
+      if (el) el.textContent = msg;
+    }
+
+    function setGitHubSaveStatus(msg, isError = false) {
+      const el = document.getElementById('gh-save-status');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isError
+        ? 'text-xs font-semibold text-[#ff4e6a]'
+        : 'text-xs font-semibold text-emerald-400';
+      el.classList.remove('hidden');
+    }
+
+    async function loadFromGitHubSite(manual = false) {
+      try {
+        const cacheBust = `?v=${Date.now()}`;
+        const resp = await fetch(`./wishlist-data.json${cacheBust}`, { cache: 'no-store' });
+        if (!resp.ok) {
+          setGitHubSiteStatus('Статус файла сохранений: файл wishlist-data.json пока не загружен в репозиторий');
+          return false;
+        }
+        const rawText = await resp.text();
+        const parsed = JSON.parse(rawText);
+        const remoteItems = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : null);
+        if (!remoteItems) {
+          setGitHubSiteStatus('Статус файла сохранений: некорректный формат wishlist-data.json');
+          return false;
+        }
+
+        wishlistItems = remoteItems.map(normalizeItemShape).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
+        writeFallbackItems(wishlistItems);
+        try {
+          localStorage.setItem(SEEDED_FLAG_KEY, '1');
+        } catch (_) {}
+
+        const db = await openDatabase();
+        if (db) {
+          for (const item of wishlistItems) {
+            await idbPutItem(db, item);
+          }
+        }
+
+        renderCategoryTabs();
+        renderTagBar();
+        renderItems();
+        setGitHubSiteStatus(`Статус файла сохранений: загружено с сайта GitHub (${wishlistItems.length} карточек)`);
+        if (manual) {
+          setGitHubSaveStatus(`✓ Список обновлён из wishlist-data.json (${wishlistItems.length} карточек)`);
+        }
+        return true;
+      } catch (_) {
+        setGitHubSiteStatus('Статус файла сохранений: локальный режим (wishlist-data.json не найден)');
+        return false;
+      }
+    }
+
+    function buildWishlistSaveJsonString() {
+      const payload = {
+        updatedAt: new Date().toISOString(),
+        items: wishlistItems
+      };
+      return JSON.stringify(payload, null, 2);
+    }
+
+    function downloadGitHubSaveFile() {
+      const jsonStr = buildWishlistSaveJsonString();
+      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'wishlist-data.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setGitHubSaveStatus('✓ Скачан файл wishlist-data.json — загрузите его в корень репозитория GitHub');
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin);
+    }
+
+    async function saveWishlistToGitHubRepo(isAuto = false) {
+      const ownerInput = document.getElementById('gh-owner-input');
+      const repoInput = document.getElementById('gh-repo-input');
+      const tokenInput = document.getElementById('gh-token-input');
+      const indicator = document.getElementById('github-auto-indicator');
+
+      const defaults = detectGitHubDefaults();
+      let savedToken = '';
+      try {
+        savedToken = localStorage.getItem(GH_TOKEN_KEY) || '';
+      } catch (_) {}
+
+      const owner = (ownerInput?.value || defaults.owner || '').trim();
+      const repo = (repoInput?.value || defaults.repo || '').trim();
+      const token = (tokenInput?.value || savedToken || '').trim();
+
+      try {
+        if (owner) localStorage.setItem(GH_OWNER_KEY, owner);
+        if (repo) localStorage.setItem(GH_REPO_KEY, repo);
+        if (token) localStorage.setItem(GH_TOKEN_KEY, token);
+      } catch (_) {}
+
+      updateGitHubAutoIndicator();
+
+      if (!owner || !repo || !token) {
+        if (!isAuto) {
+          setGitHubSaveStatus('Укажите владельца, репозиторий и GitHub Token', true);
+        }
+        return;
+      }
+
+      if (!isAuto) {
+        setGitHubSaveStatus('Сохраняю wishlist-data.json в репозиторий GitHub...');
+      }
+
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/wishlist-data.json`;
+
+      try {
+        let sha = null;
+        const getResp = await fetch(apiUrl, {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+        if (getResp.ok) {
+          const existing = await getResp.json();
+          sha = existing?.sha || null;
+        }
+
+        const putBody = {
+          message: `Update wishlist-data.json (${wishlistItems.length} items)`,
+          content: utf8ToBase64(buildWishlistSaveJsonString())
+        };
+        if (sha) putBody.sha = sha;
+
+        const putResp = await fetch(apiUrl, {
+          method: 'PUT',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(putBody)
+        });
+
+        if (!putResp.ok) {
+          let errMsg = `HTTP ${putResp.status}`;
+          try {
+            const errJson = await putResp.json();
+            if (errJson?.message) errMsg = errJson.message;
+          } catch (_) {}
+          throw new Error(errMsg);
+        }
+
+        if (indicator) indicator.textContent = '☁️ Авто-GitHub';
+        if (!isAuto) {
+          setGitHubSaveStatus('✓ Файл wishlist-data.json записан на GitHub! Автосохранение включено.');
+          setGitHubSiteStatus(`Статус файла сохранений: синхронизировано с ${owner}/${repo} (${wishlistItems.length} карточек)`);
+        }
+      } catch (err) {
+        if (indicator) indicator.textContent = '⚠️ Ошибка GitHub';
+        if (!isAuto) {
+          setGitHubSaveStatus(`Ошибка записи в GitHub: ${err?.message || 'проверьте токен и права репозитория'}`, true);
+        }
+      }
+    }
+
+    function openShareSyncModal() {
+      const modal = document.getElementById('share-sync-modal');
+      const ownerInput = document.getElementById('gh-owner-input');
+      const repoInput = document.getElementById('gh-repo-input');
+      const tokenInput = document.getElementById('gh-token-input');
+      const saveStatus = document.getElementById('gh-save-status');
+      if (saveStatus) saveStatus.classList.add('hidden');
+
+      const defaults = detectGitHubDefaults();
+      if (ownerInput) ownerInput.value = defaults.owner;
+      if (repoInput) repoInput.value = defaults.repo;
+      if (tokenInput) {
+        try {
+          tokenInput.value = localStorage.getItem(GH_TOKEN_KEY) || '';
+        } catch (_) {}
+      }
+
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeShareSyncModal() {
+      const modal = document.getElementById('share-sync-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    // =========================================================
+    // 3. РАСПОЗНАВАНИЕ СКРИНШОТОВ ЧЕРЕЗ GEMINI VISION API
+    // =========================================================
+    const apiKey = "";
+
+    function compressImageToDataUrl(fileOrBlob, maxDim = 1280) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', 0.85));
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(fileOrBlob);
+      });
+    }
+
+    async function analyzeScreenshotWithGemini(dataUrl) {
+      const scanningOverlay = document.getElementById('ai-scanning-overlay');
+      const scanStep = document.getElementById('ai-scan-step');
+      const statusBox = document.getElementById('ai-status-box');
+
+      scanningOverlay.classList.remove('hidden');
+      statusBox.classList.add('hidden');
+      scanStep.textContent = 'Распознаю объект, текст и категорию на скриншоте...';
+
+      try {
+        const activeKey = getEffectiveGeminiApiKey();
+        if (!activeKey) {
+          throw new Error('Укажите Gemini API Key в поле слева и нажмите «Сохранить ключ»');
+        }
+
+        const base64Data = dataUrl.split(',')[1];
+        const mimeType = dataUrl.split(';')[0].split(':')[1] || 'image/jpeg';
+        const todayStr = new Date().toISOString().slice(0, 10);
+
+        const prompt = `Проанализируй этот скриншот для личного вишлиста пользователя. Сегодняшняя дата: ${todayStr}.
+Определи, что изображено на скриншоте, и отнеси строго к одной из 6 категорий:
+- "movies" (Фильмы — полнометражные фильмы, мультфильмы)
+- "series" (Сериалы — игровые или анимационные сериалы, дорамы, ТВ-шоу)
+- "anime" (Аниме — японская анимация / дунхуа)
+- "games" (Игры — компьютерные и видеоигры)
+- "tech" (Техника — смартфоны, ноутбуки, наушники, консоли, комплектующие ПК, бытовая электроника)
+- "items" (Предметы — одежда, обувь, мебель, книги, настольные игры, аксессуары и прочие вещи)
+
+Правила заполнения полей (отвечай строго на русском языке):
+1. "category": одно из значений ("movies", "series", "anime", "games", "tech", "items").
+2. "title": точное официальное название.
+3. "year": год выхода, иначе "".
+4. "description": краткое описание (2–3 предложения).
+5. "kpRating": оценка на Кинопоиске (для movies, series, anime, например "8.4"), иначе "".
+6. "imdbRating": оценка на IMDb (для movies, series, anime, например "8.6"), иначе "".
+7. "metacriticRating": ТОЛЬКО для "games" — оценка Metacritic строго для версии на ПК (например "94 / 100"), иначе "".
+8. "steamRating": ТОЛЬКО для "games" — оценка/рейтинг в Steam на ПК (например "96% (Крайне положит.)"), иначе "".
+9. "gameGenre": ТОЛЬКО для "games" — жанр игры (например "RPG / Экшен"), иначе "".
+10. "gamePlatform": ТОЛЬКО для "games" — всегда "ПК", иначе "".
+11. "seasons": ТОЛЬКО для "series" и "anime" — сколько всего сезонов (например "3 сезона"), иначе "".
+12. "episodes": ТОЛЬКО для "series" и "anime" — сколько всего серий (например "24 серии"), иначе "".
+13. "watchedSeasons": целое число (по умолчанию 0).
+14. "remainingSeasons": целое число (по умолчанию 0).
+15. "showStatus": "ended" или "continuing".
+16. "nextSeasonState": "none", "released" или "upcoming" (после ${todayStr}).
+17. "nextSeasonDate": дата нового сезона или "".
+18. "dubs": ТОЛЬКО для "anime" — массив студий русской озвучки, иначе [].
+19. "price": ориентировочная цена в рублях (для games, tech, items), иначе "".
+20. "specs": для "games", "tech", "items" — массив характеристик/системных требований [{"key": "Видеокарта", "value": "RTX 3060"}, ...].`;
+
+        const payload = {
+          contents: [{
+            role: "user",
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: mimeType, data: base64Data } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: "application/json"
+          }
+        };
+
+        const modelCandidates = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+        let response = null;
+        let lastErrorMessage = 'Не удалось получить ответ от сервиса распознавания';
+
+        for (const modelName of modelCandidates) {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${encodeURIComponent(activeKey)}`;
+          try {
+            response = await fetch(apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (response.ok) break;
+            let errDetail = `HTTP ${response.status}`;
+            try {
+              const errJson = await response.json();
+              if (errJson?.error?.message) errDetail = errJson.error.message;
+            } catch (_) {}
+            lastErrorMessage = errDetail;
+          } catch (netErr) {
+            lastErrorMessage = netErr?.message || 'Ошибка сети';
+          }
+        }
+
+        if (!response || !response.ok) {
+          throw new Error(lastErrorMessage);
+        }
+
+        const result = await response.json();
+        const rawText = result?.candidates?.[0]?.content?.parts
+          ?.map(p => p.text || '')
+          .join('')
+          .trim();
+
+        if (!rawText) {
+          throw new Error('Модель вернула пустой ответ');
+        }
+
+        const cleanedJson = rawText
+          .replace(/^```(?:json)?\s*/i, '')
+          .replace(/\s*```$/i, '')
+          .trim();
+
+        const jsonMatch = cleanedJson.match(/\{[\s\S]*\}/);
+        const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : cleanedJson);
+        if (!CATEGORY_META[parsed.category]) {
+          parsed.category = 'movies';
+        }
+        const sanitized = sanitizeSeasonDatesAndStatus(parsed);
+        applyParsedDataToForm(sanitized);
+
+        statusBox.className = 'rounded-xl p-3 text-xs border bg-emerald-950/50 border-emerald-500/30 text-emerald-300';
+        statusBox.innerHTML = `✅ <strong>Готово!</strong> ИИ определил раздел «${CATEGORY_META[sanitized.category]?.label || sanitized.category}» и заполнил данные.`;
+        statusBox.classList.remove('hidden');
+
+      } catch (err) {
+        statusBox.className = 'rounded-xl p-3 text-xs border bg-amber-950/50 border-amber-500/30 text-amber-200';
+        statusBox.innerHTML = `⚠️ Автораспознавание не сработало (${escapeHtml(err?.message || 'ошибка запроса')}). Заполните поля вручную или нажмите «Пересканировать AI».`;
+        statusBox.classList.remove('hidden');
+      } finally {
+        scanningOverlay.classList.add('hidden');
+      }
+    }
+
+    function applyParsedDataToForm(data) {
+      if (data.category && CATEGORY_META[data.category]) {
+        selectFormCategory(data.category);
+      }
+      document.getElementById('field-title').value = data.title || '';
+      document.getElementById('field-year').value = data.year || '';
+      document.getElementById('field-status').value = data.status || (data.completed ? 'done' : 'planned');
+      document.getElementById('field-kp-rating').value = data.kpRating || '';
+      document.getElementById('field-imdb-rating').value = data.imdbRating || '';
+      document.getElementById('field-metacritic-rating').value = data.metacriticRating || data.gameRating || '';
+      document.getElementById('field-steam-rating').value = data.steamRating || '';
+      document.getElementById('field-game-genre').value = data.gameGenre || '';
+      document.getElementById('field-game-platform').value = 'ПК';
+      document.getElementById('field-price').value = data.price || '';
+      document.getElementById('field-link').value = data.link || '';
+      document.getElementById('field-description').value = data.description || '';
+      document.getElementById('field-seasons').value = data.seasons || '';
+      document.getElementById('field-episodes').value = data.episodes || '';
+      document.getElementById('field-current-season').value = data.currentSeason || 1;
+      document.getElementById('field-current-episode').value = data.currentEpisode || 1;
+      document.getElementById('field-note').value = data.note || '';
+      document.getElementById('field-tags').value = Array.isArray(data.tags) ? data.tags.join(', ') : '';
+
+      const totalNum = parseSeasonNumber(data.seasons);
+      const watchedNum = Number.isFinite(Number(data.watchedSeasons)) ? Math.max(0, parseInt(data.watchedSeasons, 10)) : 0;
+      let remainingNum = Number.isFinite(Number(data.remainingSeasons)) ? Math.max(0, parseInt(data.remainingSeasons, 10)) : 0;
+      if (totalNum > 0 && remainingNum === 0 && data.remainingSeasons === undefined) {
+        remainingNum = Math.max(0, totalNum - watchedNum);
+      }
+
+      document.getElementById('field-watched-seasons').value = watchedNum;
+      document.getElementById('field-remaining-seasons').value = remainingNum;
+      document.getElementById('field-show-status').value = data.showStatus === 'ended' ? 'ended' : 'continuing';
+      document.getElementById('field-next-season-state').value = ['released', 'upcoming', 'none'].includes(data.nextSeasonState)
+        ? data.nextSeasonState
+        : 'none';
+      document.getElementById('field-next-season-date').value = data.nextSeasonDate || '';
+      document.getElementById('field-dubs').value = Array.isArray(data.dubs) ? data.dubs.join(', ') : '';
+
+      const specsList = document.getElementById('specs-list');
+      specsList.innerHTML = '';
+      if (Array.isArray(data.specs) && data.specs.length > 0) {
+        data.specs.forEach(s => addSpecRow(s.key, s.value));
+      } else if (['games', 'tech', 'items'].includes(data.category)) {
+        addSpecRow('', '');
+      }
+      updateEpisodicWatchFieldsVisibility();
+    }
+
+    function parseSeasonNumber(seasonsStr) {
+      if (!seasonsStr) return 0;
+      const match = String(seasonsStr).match(/\d+/);
+      return match ? parseInt(match[0], 10) : 0;
+    }
+
+    function sanitizeSeasonDatesAndStatus(data) {
+      const copy = { ...data };
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth() + 1;
+
+      const dateStr = String(copy.nextSeasonDate || '').trim();
+      const yearMatches = dateStr.match(/\b(19\d\d|20\d\d)\b/g) || [];
+      const maxMentionedYear = yearMatches.length > 0 ? Math.max(...yearMatches.map(Number)) : null;
+
+      const lowerDate = dateStr.toLowerCase();
+      const monthMap = {
+        'январ': 1, 'феврал': 2, 'март': 3, 'апрел': 4, 'ма[йя]': 5, 'июн': 6,
+        'июл': 7, 'август': 8, 'сентябр': 9, 'октябр': 10, 'ноябр': 11, 'декабр': 12
+      };
+      let mentionedMonth = null;
+      for (const [prefix, mNum] of Object.entries(monthMap)) {
+        if (new RegExp(prefix).test(lowerDate)) {
+          mentionedMonth = mNum;
+          break;
+        }
+      }
+
+      const isClearlyInPast =
+        (maxMentionedYear !== null && maxMentionedYear < currentYear) ||
+        (maxMentionedYear === currentYear && mentionedMonth !== null && mentionedMonth < currentMonth);
+
+      if (copy.nextSeasonState === 'upcoming' && isClearlyInPast) {
+        copy.nextSeasonState = 'none';
+        copy.nextSeasonDate = '';
+      }
+
+      return copy;
+    }
+
+    function normalizeEpisodicProgress(item) {
+      if (!['series', 'anime'].includes(item.category)) return item;
+      const cleaned = sanitizeSeasonDatesAndStatus(item);
+      const watched = Math.max(0, parseInt(cleaned.watchedSeasons, 10) || 0);
+      const totalFromText = parseSeasonNumber(cleaned.seasons);
+      let remaining = (cleaned.remainingSeasons !== undefined && cleaned.remainingSeasons !== null && cleaned.remainingSeasons !== '')
+        ? Math.max(0, parseInt(cleaned.remainingSeasons, 10) || 0)
+        : (totalFromText > 0 ? Math.max(0, totalFromText - watched) : 0);
+
+      if (cleaned.showStatus === 'ended' && cleaned.nextSeasonState !== 'released') {
+        remaining = 0;
+      }
+
+      return {
+        ...cleaned,
+        watchedSeasons: watched,
+        remainingSeasons: remaining,
+        showStatus: cleaned.showStatus === 'ended' ? 'ended' : 'continuing',
+        nextSeasonState: ['released', 'upcoming', 'none'].includes(cleaned.nextSeasonState) ? cleaned.nextSeasonState : 'none',
+        nextSeasonDate: cleaned.nextSeasonDate || ''
+      };
+    }
+
+    // =========================================================
+    // 4. ОБРАБОТКА ФАЙЛОВ, DRAG & DROP И CTRL+V
+    // =========================================================
+    async function processIncomingImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      try {
+        const compressedDataUrl = await compressImageToDataUrl(file, 1280);
+        currentPreviewBase64 = compressedDataUrl;
+
+        const previewImg = document.getElementById('preview-image');
+        const placeholder = document.getElementById('upload-placeholder');
+        const imageActions = document.getElementById('image-actions');
+
+        previewImg.src = compressedDataUrl;
+        previewImg.classList.remove('hidden');
+        placeholder.classList.add('hidden');
+        imageActions.classList.remove('hidden');
+
+        await analyzeScreenshotWithGemini(compressedDataUrl);
+      } catch (e) {}
+    }
+
+    function handleFileSelect(event) {
+      const file = event.target.files?.[0];
+      if (file) {
+        processIncomingImageFile(file);
+      }
+    }
+
+    function reanalyzeCurrentImage() {
+      if (currentPreviewBase64) {
+        analyzeScreenshotWithGemini(currentPreviewBase64);
+      }
+    }
+
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            const modal = document.getElementById('item-modal');
+            if (modal.classList.contains('hidden')) {
+              openAddModal();
+            }
+            processIncomingImageFile(file);
+            break;
+          }
+        }
+      }
+    });
+
+    async function pasteImageFromClipboard() {
+      const statusBox = document.getElementById('ai-status-box');
+      const modal = document.getElementById('item-modal');
+      if (modal && modal.classList.contains('hidden')) {
+        openAddModal();
+      }
+
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.read === 'function') {
+          const clipboardItems = await navigator.clipboard.read();
+          for (const clipItem of clipboardItems) {
+            const imageType = clipItem.types.find(t => t.startsWith('image/'));
+            if (imageType) {
+              const blob = await clipItem.getType(imageType);
+              const ext = imageType.split('/')[1] || 'png';
+              const file = new File([blob], `clipboard.${ext}`, { type: imageType });
+              await processIncomingImageFile(file);
+              return;
+            }
+          }
+        }
+        if (statusBox) {
+          statusBox.className = 'rounded-xl p-3 text-xs border bg-amber-950/50 border-amber-500/30 text-amber-200';
+          statusBox.innerHTML = '📋 Нажмите <strong>Ctrl+V</strong> для вставки изображения из буфера.';
+          statusBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (statusBox) {
+          statusBox.className = 'rounded-xl p-3 text-xs border bg-amber-950/50 border-amber-500/30 text-amber-200';
+          statusBox.innerHTML = '📋 Нажмите <strong>Ctrl+V</strong> для вставки изображения из буфера.';
+          statusBox.classList.remove('hidden');
+        }
+      }
+    }
+
+    function setupDropZone(elementId, openModalFirst = false) {
+      const el = document.getElementById(elementId);
+      if (!el) return;
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        el.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.classList.add('border-[#3ea6ff]');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evtName => {
+        el.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.classList.remove('border-[#3ea6ff]');
+        });
+      });
+
+      el.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file && file.type.startsWith('image/')) {
+          if (openModalFirst) openAddModal();
+          processIncomingImageFile(file);
+        }
+      });
+    }
+
+    // =========================================================
+    // 5. УПРАВЛЕНИЕ ФОРМОЙ И ДИНАМИЧЕСКИМИ ПОЛЯМИ
+    // =========================================================
+    function renderFormCategoryPills() {
+      const container = document.getElementById('form-category-pills');
+      container.innerHTML = '';
+
+      Object.entries(CATEGORY_META).forEach(([key, meta]) => {
+        const isSelected = selectedFormCategory === key;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isSelected
+          ? 'py-2 px-2.5 rounded-xl bg-[#f1f1f1] text-[#0f0f0f] font-bold text-xs flex items-center justify-center gap-1.5 transition-all'
+          : 'py-2 px-2.5 rounded-xl bg-[#121212] hover:bg-[#272727] text-[#aaaaaa] font-semibold text-xs flex items-center justify-center gap-1.5 border border-white/10 transition-all';
+        btn.innerHTML = `<span>${meta.icon}</span><span>${meta.label}</span>`;
+        btn.onclick = () => selectFormCategory(key);
+        container.appendChild(btn);
+      });
+    }
+
+    function updateEpisodicWatchFieldsVisibility() {
+      const status = document.getElementById('field-status')?.value || 'planned';
+      const isEpisodic = ['series', 'anime'].includes(selectedFormCategory);
+      const watchEpGroup = document.getElementById('group-watching-episode');
+      if (watchEpGroup) {
+        if (isEpisodic && status === 'watching') {
+          watchEpGroup.classList.remove('hidden');
+          watchEpGroup.classList.add('grid');
+        } else {
+          watchEpGroup.classList.add('hidden');
+          watchEpGroup.classList.remove('grid');
+        }
+      }
+    }
+
+    function selectFormCategory(categoryKey) {
+      selectedFormCategory = categoryKey;
+      renderFormCategoryPills();
+
+      const groupCinemaRatings = document.getElementById('group-cinema-ratings');
+      const groupGameMeta = document.getElementById('group-game-meta');
+      const groupSeriesMeta = document.getElementById('group-series-meta');
+      const groupAnimeDubs = document.getElementById('group-anime-dubs');
+      const groupSpecs = document.getElementById('group-specs');
+
+      const isMedia = ['movies', 'series', 'anime'].includes(categoryKey);
+      const isEpisodic = ['series', 'anime'].includes(categoryKey);
+      const isAnime = categoryKey === 'anime';
+      const isGame = categoryKey === 'games';
+      const isGearOrGame = ['games', 'tech', 'items'].includes(categoryKey);
+
+      groupCinemaRatings.classList.toggle('hidden', !isMedia);
+      groupGameMeta.classList.toggle('hidden', !isGame);
+      groupSeriesMeta.classList.toggle('hidden', !isEpisodic);
+      groupAnimeDubs.classList.toggle('hidden', !isAnime);
+      groupSpecs.classList.toggle('hidden', !isGearOrGame);
+
+      if (isGame) {
+        document.getElementById('field-game-platform').value = 'ПК';
+      }
+
+      if (isGearOrGame && document.getElementById('specs-list').children.length === 0) {
+        addSpecRow('', '');
+      }
+      updateEpisodicWatchFieldsVisibility();
+    }
+
+    function addSpecRow(keyVal = '', valVal = '') {
+      const list = document.getElementById('specs-list');
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2';
+      row.innerHTML = `
+        <input type="text" placeholder="Параметр (напр. Видеокарта)" value="${escapeHtml(keyVal)}"
+          class="spec-key w-2/5 px-2.5 py-1.5 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-xs text-[#cccccc]">
+        <input type="text" placeholder="Значение (напр. RTX 4070)" value="${escapeHtml(valVal)}"
+          class="spec-val flex-1 px-2.5 py-1.5 rounded-lg bg-[#181818] border border-white/10 focus:border-[#3ea6ff] outline-none text-xs text-white">
+        <button type="button" onclick="this.parentElement.remove()" class="text-[#888888] hover:text-[#ff4e6a] px-1.5 text-sm">✕</button>
+      `;
+      list.appendChild(row);
+    }
+
+    function openAddModal(editItem = null) {
+      const modal = document.getElementById('item-modal');
+      const form = document.getElementById('wishlist-form');
+      const heading = document.getElementById('modal-heading');
+      const statusBox = document.getElementById('ai-status-box');
+      const previewImg = document.getElementById('preview-image');
+      const placeholder = document.getElementById('upload-placeholder');
+      const imageActions = document.getElementById('image-actions');
+
+      form.reset();
+      restoreGeminiApiKeyToUI();
+      statusBox.classList.add('hidden');
+      document.getElementById('specs-list').innerHTML = '';
+
+      if (editItem) {
+        heading.textContent = 'Редактировать карточку';
+        document.getElementById('edit-item-id').value = editItem.id;
+        currentPreviewBase64 = editItem.image || '';
+
+        if (currentPreviewBase64) {
+          previewImg.src = currentPreviewBase64;
+          previewImg.classList.remove('hidden');
+          placeholder.classList.add('hidden');
+          imageActions.classList.remove('hidden');
+        } else {
+          previewImg.classList.add('hidden');
+          placeholder.classList.remove('hidden');
+          imageActions.classList.add('hidden');
+        }
+
+        applyParsedDataToForm(editItem);
+      } else {
+        heading.textContent = 'Добавить в вишлист';
+        document.getElementById('edit-item-id').value = '';
+        currentPreviewBase64 = '';
+        previewImg.src = '';
+        previewImg.classList.add('hidden');
+        placeholder.classList.remove('hidden');
+        imageActions.classList.add('hidden');
+
+        const defaultCat = activeCategory !== 'all' ? activeCategory : 'movies';
+        selectFormCategory(defaultCat);
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeAddModal() {
+      const modal = document.getElementById('item-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function saveWishlistItem(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-item-id').value;
+      const title = document.getElementById('field-title').value.trim();
+      if (!title) return;
+
+      const dubsRaw = document.getElementById('field-dubs').value;
+      const dubs = dubsRaw.split(',').map(s => s.trim()).filter(Boolean);
+
+      const tagsRaw = document.getElementById('field-tags').value;
+      const tags = tagsRaw.split(',').map(s => s.replace(/^#/, '').trim()).filter(Boolean);
+
+      const specs = [];
+      document.querySelectorAll('#specs-list > div').forEach(row => {
+        const k = row.querySelector('.spec-key')?.value.trim();
+        const v = row.querySelector('.spec-val')?.value.trim();
+        if (k && v) specs.push({ key: k, value: v });
+      });
+
+      const existingItem = editId ? wishlistItems.find(i => i.id === editId) : null;
+      const statusVal = document.getElementById('field-status').value;
+      const watchedSeasonsVal = Math.max(0, parseInt(document.getElementById('field-watched-seasons').value, 10) || 0);
+      const remainingSeasonsVal = Math.max(0, parseInt(document.getElementById('field-remaining-seasons').value, 10) || 0);
+      const mcRating = document.getElementById('field-metacritic-rating').value.trim();
+      const stRating = document.getElementById('field-steam-rating').value.trim();
+
+      const itemData = {
+        id: editId || 'wish-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        category: selectedFormCategory,
+        status: statusVal,
+        completed: statusVal === 'done',
+        title,
+        year: document.getElementById('field-year').value.trim(),
+        kpRating: document.getElementById('field-kp-rating').value.trim(),
+        imdbRating: document.getElementById('field-imdb-rating').value.trim(),
+        metacriticRating: mcRating,
+        steamRating: stRating,
+        gameRating: mcRating || stRating,
+        gameGenre: document.getElementById('field-game-genre').value.trim(),
+        gamePlatform: selectedFormCategory === 'games' ? 'ПК' : '',
+        seasons: document.getElementById('field-seasons').value.trim(),
+        episodes: document.getElementById('field-episodes').value.trim(),
+        currentSeason: Math.max(1, parseInt(document.getElementById('field-current-season').value, 10) || 1),
+        currentEpisode: Math.max(0, parseInt(document.getElementById('field-current-episode').value, 10) || 0),
+        watchedSeasons: watchedSeasonsVal,
+        remainingSeasons: remainingSeasonsVal,
+        showStatus: document.getElementById('field-show-status').value,
+        nextSeasonState: document.getElementById('field-next-season-state').value,
+        nextSeasonDate: document.getElementById('field-next-season-date').value.trim(),
+        dubs,
+        description: document.getElementById('field-description').value.trim(),
+        price: document.getElementById('field-price').value.trim(),
+        link: document.getElementById('field-link').value.trim(),
+        note: document.getElementById('field-note').value.trim(),
+        tags,
+        specs,
+        image: currentPreviewBase64,
+        createdAt: existingItem ? existingItem.createdAt : Date.now(),
+        updatedAt: Date.now()
+      };
+
+      await persistItemToDB(itemData, true);
+      closeAddModal();
+      renderCategoryTabs();
+      renderTagBar();
+      renderItems();
+      showToast(editId ? 'Карточка обновлена' : 'Карточка добавлена', 'success');
+    }
+
+    // =========================================================
+    // 6. ОТРИСОВКА ВКЛАДОК, ТЕГОВ И КАРТОЧЕК ВИШЛИСТА
+    // =========================================================
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderCategoryTabs() {
+      const nav = document.getElementById('category-tabs');
+      if (!nav) return;
+      nav.innerHTML = '';
+
+      CATEGORIES.forEach(cat => {
+        const count = cat.id === 'all'
+          ? wishlistItems.length
+          : wishlistItems.filter(i => i.category === cat.id).length;
+        const isActive = activeCategory === cat.id;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isActive
+          ? 'px-3.5 py-1.5 rounded-lg yt-chip yt-chip-active font-medium text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap'
+          : 'px-3.5 py-1.5 rounded-lg yt-chip font-medium text-xs sm:text-sm flex items-center gap-1.5 whitespace-nowrap';
+        btn.innerHTML = `<span>${cat.icon}</span><span>${cat.label}</span><span class="text-[11px] opacity-75">${count}</span>`;
+        btn.onclick = () => {
+          activeCategory = cat.id;
+          renderCategoryTabs();
+          renderTagBar();
+          renderItems();
+        };
+        nav.appendChild(btn);
+      });
+    }
+
+    function setStatusFilter(filter) {
+      statusFilter = filter;
+      ['all', 'watching', 'planned', 'done'].forEach(key => {
+        const el = document.getElementById(`filter-${key}`);
+        if (!el) return;
+        el.className = key === filter
+          ? 'px-3 py-1.5 rounded-lg font-medium yt-chip yt-chip-active'
+          : 'px-3 py-1.5 rounded-lg font-medium yt-chip';
+      });
+      renderItems();
+    }
+
+    function renderTagBar() {
+      const bar = document.getElementById('tag-bar');
+      if (!bar) return;
+      const scoped = activeCategory === 'all' ? wishlistItems : wishlistItems.filter(i => i.category === activeCategory);
+      const tagMap = new Map();
+      scoped.forEach(item => {
+        (item.tags || []).forEach(t => {
+          const clean = String(t).trim().toLowerCase();
+          if (clean) tagMap.set(clean, (tagMap.get(clean) || 0) + 1);
+        });
+      });
+
+      if (tagMap.size === 0) {
+        bar.innerHTML = '';
+        return;
+      }
+
+      const tagsHtml = Array.from(tagMap.entries())
+        .sort((a, b) => b[1] - a[1])
+        .map(([tag, count]) => {
+          const isActive = activeTagFilter === tag;
+          return `
+            <button type="button" onclick="toggleTagFilter('${escapeHtml(tag)}')"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-medium shrink-0 transition-colors ${
+                isActive ? 'yt-chip yt-chip-active font-bold' : 'yt-chip text-[#cccccc]'
+              }">
+              #${escapeHtml(tag)} (${count})
+            </button>
+          `;
+        }).join('');
+
+      bar.innerHTML = `
+        <span class="text-[11px] text-[#888888] shrink-0 mr-1">Теги:</span>
+        ${activeTagFilter ? `<button type="button" onclick="toggleTagFilter('')" class="px-2.5 py-1 rounded-lg text-[11px] bg-[#ff0033]/20 text-[#ff8aa0] shrink-0">✕ Сбросить</button>` : ''}
+        ${tagsHtml}
+      `;
+    }
+
+    function toggleTagFilter(tag) {
+      activeTagFilter = activeTagFilter === tag ? '' : tag;
+      renderTagBar();
+      renderItems();
+    }
+
+    function getItemNumericRating(item) {
+      const candidates = [item.metacriticRating, item.steamRating, item.gameRating, item.kpRating, item.imdbRating].filter(Boolean);
+      for (const raw of candidates) {
+        const match = String(raw).replace(',', '.').match(/\d+(\.\d+)?/);
+        if (match) {
+          const val = parseFloat(match[0]);
+          if (val > 10 && val <= 100) return val / 10;
+          return val > 100 ? val / 100 : val;
+        }
+      }
+      return -1;
+    }
+
+    async function toggleWatching(id, event) {
+      if (event) event.stopPropagation();
+      const idx = wishlistItems.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const item = wishlistItems[idx];
+
+      if (item.status === 'watching') {
+        item.status = 'planned';
+        item.completed = false;
+        item.updatedAt = Date.now();
+        await persistItemToDB(item, true);
+        renderItems();
+        showToast('Статус изменён на «В планах»');
+        return;
+      }
+
+      if (item.category === 'series' || item.category === 'anime') {
+        quickWatchItemId = id;
+        document.getElementById('quick-watch-subtitle').textContent =
+          `${item.title} (${[item.seasons, item.episodes].filter(Boolean).join(', ') || 'укажите сезон и серию'})`;
+        document.getElementById('quick-watch-season').value = item.currentSeason || 1;
+        document.getElementById('quick-watch-episode').value = item.currentEpisode || 1;
+        document.getElementById('quick-watch-modal').classList.remove('hidden');
+        document.getElementById('quick-watch-modal').classList.add('flex');
+      } else {
+        item.status = 'watching';
+        item.completed = false;
+        item.updatedAt = Date.now();
+        await persistItemToDB(item, true);
+        renderItems();
+        showToast('Отмечено: «Смотрю»', 'success');
+      }
+    }
+
+    async function saveQuickWatchProgress() {
+      const idx = wishlistItems.findIndex(i => i.id === quickWatchItemId);
+      if (idx !== -1) {
+        const item = wishlistItems[idx];
+        item.status = 'watching';
+        item.completed = false;
+        item.currentSeason = Math.max(1, parseInt(document.getElementById('quick-watch-season').value, 10) || 1);
+        item.currentEpisode = Math.max(0, parseInt(document.getElementById('quick-watch-episode').value, 10) || 0);
+        item.updatedAt = Date.now();
+        await persistItemToDB(item, true);
+        renderItems();
+        showToast(`Сохранено: Сезон ${item.currentSeason}, серия ${item.currentEpisode}`, 'success');
+      }
+      closeQuickWatchModal();
+    }
+
+    function closeQuickWatchModal() {
+      document.getElementById('quick-watch-modal').classList.add('hidden');
+      document.getElementById('quick-watch-modal').classList.remove('flex');
+      quickWatchItemId = null;
+    }
+
+    async function toggleComplete(id, event) {
+      if (event) event.stopPropagation();
+      const idx = wishlistItems.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const nextDone = wishlistItems[idx].status !== 'done';
+      wishlistItems[idx] = {
+        ...wishlistItems[idx],
+        status: nextDone ? 'done' : 'planned',
+        completed: nextDone,
+        updatedAt: Date.now()
+      };
+      await persistItemToDB(wishlistItems[idx], true);
+      renderItems();
+    }
+
+    async function deleteItem(id, event) {
+      if (event) event.stopPropagation();
+      await removeItemFromDB(id, true);
+      renderCategoryTabs();
+      renderTagBar();
+      renderItems();
+    }
+
+    function renderEpisodicBadgesAndProgress(item) {
+      const normalized = normalizeEpisodicProgress(item);
+      const statusText = normalized.showStatus === 'ended'
+        ? '🏁 Завершён • новых сезонов не будет'
+        : '🔄 Продолжается • ещё будут сезоны';
+
+      let newSeasonBanner = '';
+      if (normalized.nextSeasonState === 'released') {
+        newSeasonBanner = `
+          <div class="mt-2 px-2.5 py-1.5 rounded-lg bg-[#ff0033]/15 border border-[#ff0033]/35 text-[11px] font-medium text-[#ff8aa0] flex items-center justify-between gap-2">
+            <span>🆕 Вышел новый сезон</span>
+            ${normalized.nextSeasonDate ? `<span class="text-white font-semibold">${escapeHtml(normalized.nextSeasonDate)}</span>` : ''}
+          </div>
+        `;
+      } else if (normalized.nextSeasonState === 'upcoming') {
+        newSeasonBanner = `
+          <div class="mt-2 px-2.5 py-1.5 rounded-lg bg-[#3ea6ff]/15 border border-[#3ea6ff]/35 text-[11px] font-medium text-[#7cc4ff] flex items-center justify-between gap-2">
+            <span>🗓️ Новый сезон</span>
+            <span class="text-white font-semibold">${escapeHtml(normalized.nextSeasonDate || 'Дата уточняется')}</span>
+          </div>
+        `;
+      }
+
+      const watchingNowBadge = normalized.status === 'watching'
+        ? `<div class="mb-1.5 pb-1.5 border-b border-white/10 text-cyan-300 font-semibold flex items-center justify-between">
+             <span>👀 Смотрю сейчас: Сезон ${escapeHtml(normalized.currentSeason || 1)}, серия ${escapeHtml(normalized.currentEpisode || 0)}</span>
+           </div>`
+        : '';
+
+      const progressBlock = `
+        <div class="mt-2 px-2.5 py-2 rounded-lg bg-[#181818] border border-white/10 text-[11px]">
+          ${watchingNowBadge}
+          <div class="flex items-center justify-between gap-2 text-[#cccccc]">
+            <span>Просмотрено: <strong class="text-emerald-400">${normalized.watchedSeasons}</strong></span>
+            <span>Осталось: <strong class="text-amber-400">${normalized.remainingSeasons}</strong></span>
+            <button type="button" onclick="event.stopPropagation(); incrementWatchedSeason('${normalized.id}')"
+              class="text-[#3ea6ff] hover:underline font-semibold">
+              +1 сез.
+            </button>
+          </div>
+          <div class="text-[#aaaaaa] mt-1">${statusText}</div>
+        </div>
+      `;
+
+      const thumbBadgeParts = [];
+      if (normalized.seasons) thumbBadgeParts.push(normalized.seasons);
+      if (normalized.episodes) thumbBadgeParts.push(normalized.episodes);
+
+      return {
+        thumbBadgeText: thumbBadgeParts.join(' • '),
+        newSeasonBanner,
+        progressBlock
+      };
+    }
+
+    async function incrementWatchedSeason(id) {
+      const idx = wishlistItems.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const item = normalizeEpisodicProgress(wishlistItems[idx]);
+      item.watchedSeasons += 1;
+      if (item.remainingSeasons > 0) {
+        item.remainingSeasons -= 1;
+      }
+      item.updatedAt = Date.now();
+      wishlistItems[idx] = item;
+      await persistItemToDB(item, true);
+      renderItems();
+    }
+
+    function renderItems() {
+      const grid = document.getElementById('wishlist-grid');
+      const emptyState = document.getElementById('empty-state');
+      const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+      const sortBy = document.getElementById('sort-select')?.value || 'newest';
+
+      const currentCatObj = CATEGORIES.find(c => c.id === activeCategory);
+      document.getElementById('section-title').textContent = currentCatObj ? `${currentCatObj.icon} ${currentCatObj.label}` : '✨ Все разделы';
+
+      const filtered = wishlistItems.filter(item => {
+        const st = item.status || (item.completed ? 'done' : 'planned');
+        if (activeCategory !== 'all' && item.category !== activeCategory) return false;
+        if (statusFilter !== 'all' && st !== statusFilter) return false;
+
+        if (activeTagFilter) {
+          const itemTags = (item.tags || []).map(t => String(t).trim().toLowerCase());
+          if (!itemTags.includes(activeTagFilter)) return false;
+        }
+
+        if (searchQuery) {
+          const hay = [
+            item.title,
+            item.description,
+            item.note,
+            item.year,
+            item.kpRating,
+            item.imdbRating,
+            item.metacriticRating,
+            item.steamRating,
+            item.gameGenre,
+            ...(item.tags || []),
+            ...(item.dubs || []),
+            ...(item.specs || []).map(s => `${s.key} ${s.value}`)
+          ].filter(Boolean).join(' ').toLowerCase();
+          if (!hay.includes(searchQuery)) return false;
+        }
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortBy === 'status') {
+          const order = { watching: 0, planned: 1, done: 2 };
+          return (order[a.status || 'planned'] ?? 1) - (order[b.status || 'planned'] ?? 1);
+        }
+        if (sortBy === 'rating') {
+          return getItemNumericRating(b) - getItemNumericRating(a);
+        }
+        if (sortBy === 'title') {
+          return String(a.title || '').localeCompare(String(b.title || ''), 'ru');
+        }
+        if (sortBy === 'year') {
+          return (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0);
+        }
+        return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+      });
+
+      document.getElementById('section-count').textContent = `${filtered.length} шт.`;
+      grid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      filtered.forEach(item => {
+        const meta = CATEGORY_META[item.category] || CATEGORY_META.items;
+        const st = item.status || (item.completed ? 'done' : 'planned');
+        const card = document.createElement('article');
+        card.className = 'animate-card group flex flex-col cursor-pointer';
+        card.onclick = () => openDetailModal(item.id);
+
+        let cornerBadge = '';
+        let extraBodyHtml = '';
+
+        const cinemaRatingsHtml = (item.kpRating || item.imdbRating)
+          ? `<div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+               ${item.kpRating ? `<span class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[11px] font-semibold text-amber-300">КП: ${escapeHtml(item.kpRating)}</span>` : ''}
+               ${item.imdbRating ? `<span class="px-2 py-0.5 rounded bg-yellow-500/15 border border-yellow-500/30 text-[11px] font-semibold text-yellow-200">IMDb: ${escapeHtml(item.imdbRating)}</span>` : ''}
+             </div>`
+          : '';
+
+        if (item.category === 'movies') {
+          if (item.kpRating) cornerBadge = `КП ${item.kpRating}`;
+          else if (item.imdbRating) cornerBadge = `IMDb ${item.imdbRating}`;
+          else if (item.year) cornerBadge = item.year;
+
+          extraBodyHtml = `
+            <div class="text-xs text-[#aaaaaa] mt-0.5">${meta.label}${item.year ? ` • ${escapeHtml(item.year)} г.` : ''}</div>
+            ${cinemaRatingsHtml}
+            ${item.description ? `<p class="text-xs text-[#aaaaaa] line-clamp-2 mt-1.5 leading-relaxed">${escapeHtml(item.description)}</p>` : ''}
+          `;
+        } else if (item.category === 'series') {
+          const ep = renderEpisodicBadgesAndProgress(item);
+          cornerBadge = ep.thumbBadgeText || (item.kpRating ? `КП ${item.kpRating}` : item.year || '');
+          extraBodyHtml = `
+            <div class="text-xs text-[#aaaaaa] mt-0.5">${meta.label}${item.year ? ` • ${escapeHtml(item.year)} г.` : ''}</div>
+            ${cinemaRatingsHtml}
+            ${ep.newSeasonBanner}
+            ${ep.progressBlock}
+            ${item.description ? `<p class="text-xs text-[#aaaaaa] line-clamp-2 mt-1.5 leading-relaxed">${escapeHtml(item.description)}</p>` : ''}
+          `;
+        } else if (item.category === 'anime') {
+          const ep = renderEpisodicBadgesAndProgress(item);
+          cornerBadge = ep.thumbBadgeText || (item.kpRating ? `КП ${item.kpRating}` : item.year || '');
+          const dubsBadges = (item.dubs || []).slice(0, 4).map(d =>
+            `<span class="px-2 py-0.5 rounded bg-[#272727] text-[11px] text-[#e5e5e5]">${escapeHtml(d)}</span>`
+          ).join('');
+          const extraDubs = (item.dubs || []).length > 4 ? `<span class="px-2 py-0.5 rounded bg-[#272727] text-[11px] text-[#aaaaaa]">+${item.dubs.length - 4}</span>` : '';
+
+          extraBodyHtml = `
+            <div class="text-xs text-[#aaaaaa] mt-0.5">${meta.label}${item.year ? ` • ${escapeHtml(item.year)} г.` : ''}</div>
+            ${cinemaRatingsHtml}
+            ${ep.newSeasonBanner}
+            ${ep.progressBlock}
+            ${(item.dubs && item.dubs.length > 0) ? `
+              <div class="mt-2">
+                <div class="text-[11px] text-[#aaaaaa] mb-1">🎙️ Озвучка:</div>
+                <div class="flex flex-wrap gap-1">${dubsBadges}${extraDubs}</div>
+              </div>
+            ` : ''}
+            ${item.description ? `<p class="text-xs text-[#aaaaaa] line-clamp-2 mt-1.5 leading-relaxed">${escapeHtml(item.description)}</p>` : ''}
+          `;
+        } else if (item.category === 'games') {
+          const mcVal = item.metacriticRating || item.gameRating || '';
+          const stVal = item.steamRating || '';
+          if (mcVal) cornerBadge = `MC ${mcVal}`;
+          else if (stVal) cornerBadge = `Steam ${stVal}`;
+          else if (item.year) cornerBadge = item.year;
+
+          const gameMetaParts = [meta.label, 'ПК', item.gameGenre, item.year ? `${item.year} г.` : '', item.price].filter(Boolean);
+          const gameRatingsHtml = (mcVal || stVal)
+            ? `<div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                 ${mcVal ? `<span class="px-2 py-0.5 rounded bg-violet-500/15 border border-violet-500/30 text-[11px] font-semibold text-violet-200">Metacritic (ПК): ${escapeHtml(mcVal)}</span>` : ''}
+                 ${stVal ? `<span class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-500/30 text-[11px] font-semibold text-sky-200">Steam (ПК): ${escapeHtml(stVal)}</span>` : ''}
+               </div>`
+            : '';
+
+          const specsPreview = (item.specs || []).slice(0, 3).map(s => `
+            <div class="flex items-baseline justify-between gap-2 text-[11px] py-1 border-b border-white/10 last:border-none">
+              <span class="text-[#aaaaaa] shrink-0">${escapeHtml(s.key)}:</span>
+              <span class="text-[#f1f1f1] font-medium text-right truncate">${escapeHtml(s.value)}</span>
+            </div>
+          `).join('');
+
+          extraBodyHtml = `
+            <div class="text-xs text-[#aaaaaa] mt-0.5">${escapeHtml(gameMetaParts.join(' • '))}</div>
+            ${gameRatingsHtml}
+            ${specsPreview ? `<div class="mt-2 px-2.5 py-1.5 rounded-lg bg-[#181818] border border-white/10">${specsPreview}</div>` : ''}
+            ${(!specsPreview && item.description) ? `<p class="text-xs text-[#aaaaaa] line-clamp-2 mt-1.5 leading-relaxed">${escapeHtml(item.description)}</p>` : ''}
+          `;
+        } else {
+          if (item.price) cornerBadge = item.price;
+          const specsPreview = (item.specs || []).slice(0, 3).map(s => `
+            <div class="flex items-baseline justify-between gap-2 text-[11px] py-1 border-b border-white/10 last:border-none">
+              <span class="text-[#aaaaaa] shrink-0">${escapeHtml(s.key)}:</span>
+              <span class="text-[#f1f1f1] font-medium text-right truncate">${escapeHtml(s.value)}</span>
+            </div>
+          `).join('');
+
+          extraBodyHtml = `
+            <div class="text-xs text-[#aaaaaa] mt-0.5">${meta.label}${item.price ? ` • <span class="text-emerald-400 font-medium">${escapeHtml(item.price)}</span>` : ''}</div>
+            ${specsPreview ? `<div class="mt-2 px-2.5 py-1.5 rounded-lg bg-[#181818] border border-white/10">${specsPreview}</div>` : ''}
+            ${(!specsPreview && item.description) ? `<p class="text-xs text-[#aaaaaa] line-clamp-2 mt-1.5 leading-relaxed">${escapeHtml(item.description)}</p>` : ''}
+          `;
+        }
+
+        const noteHtml = item.note
+          ? `<div class="mt-2 px-2.5 py-1 rounded-lg bg-[#272727]/80 text-[11px] text-[#cccccc]">📝 ${escapeHtml(item.note)}</div>`
+          : '';
+
+        const tagsHtml = (item.tags && item.tags.length > 0)
+          ? `<div class="flex flex-wrap gap-1 mt-2">${item.tags.slice(0, 4).map(t => `<span class="px-2 py-0.5 rounded bg-[#272727] text-[10px] text-[#aaaaaa]">#${escapeHtml(t)}</span>`).join('')}</div>`
+          : '';
+
+        const statusBadge = st === 'done'
+          ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/80 text-emerald-400 text-[11px] font-bold">✓ Выполнено</span>`
+          : st === 'watching'
+            ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/80 text-cyan-300 text-[11px] font-bold">👀 Смотрю</span>`
+            : '';
+
+        const thumbnailBlock = item.image
+          ? `<div class="relative aspect-video w-full rounded-xl bg-[#181818] overflow-hidden border border-white/10 group-hover:rounded-none transition-all duration-200">
+               <img src="${item.image}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover">
+               ${statusBadge}
+               ${cornerBadge ? `<span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/85 text-white text-[11px] font-semibold tracking-wide">${escapeHtml(cornerBadge)}</span>` : ''}
+             </div>`
+          : `<div class="relative aspect-video w-full rounded-xl bg-gradient-to-br from-[#212121] via-[#171717] to-[#101010] overflow-hidden border border-white/10 group-hover:rounded-none transition-all duration-200 flex items-center justify-center">
+               <span class="text-5xl opacity-85">${meta.icon}</span>
+               ${statusBadge}
+               ${cornerBadge ? `<span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/85 text-white text-[11px] font-semibold tracking-wide">${escapeHtml(cornerBadge)}</span>` : ''}
+             </div>`;
+
+        card.innerHTML = `
+          ${thumbnailBlock}
+
+          <div class="flex items-start gap-3 mt-3 px-0.5">
+            <div class="w-9 h-9 rounded-full bg-[#272727] border border-white/10 flex items-center justify-center text-base shrink-0 mt-0.5">
+              ${meta.icon}
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="text-sm sm:text-[15px] font-bold text-[#f1f1f1] leading-snug line-clamp-2 ${st === 'done' ? 'line-through text-[#888888]' : ''}">
+                  ${escapeHtml(item.title)}
+                </h3>
+
+                <div class="flex items-center gap-0.5 shrink-0" onclick="event.stopPropagation()">
+                  <button onclick="toggleWatching('${item.id}', event)" title="Отметить: Смотрю"
+                    class="w-7 h-7 rounded-full hover:bg-[#272727] flex items-center justify-center text-xs ${st === 'watching' ? 'text-cyan-300 bg-[#272727]' : 'text-[#aaaaaa] hover:text-white'}">
+                    👀
+                  </button>
+                  <button onclick="toggleComplete('${item.id}', event)" title="${st === 'done' ? 'Вернуть в планы' : 'Отметить выполненным'}"
+                    class="w-7 h-7 rounded-full hover:bg-[#272727] flex items-center justify-center text-xs ${st === 'done' ? 'text-emerald-400 font-bold' : 'text-[#aaaaaa] hover:text-white'}">
+                    ✓
+                  </button>
+                  ${item.link ? `<a href="${escapeHtml(item.link)}" target="_blank" rel="noopener" title="Перейти по ссылке" class="w-7 h-7 rounded-full hover:bg-[#272727] flex items-center justify-center text-xs text-[#3ea6ff]">🔗</a>` : ''}
+                  <button onclick="openAddModal(wishlistItems.find(i => i.id === '${item.id}'))" title="Редактировать"
+                    class="w-7 h-7 rounded-full hover:bg-[#272727] flex items-center justify-center text-xs text-[#aaaaaa] hover:text-white">
+                    ✏️
+                  </button>
+                  <button onclick="deleteItem('${item.id}', event)" title="Удалить"
+                    class="w-7 h-7 rounded-full hover:bg-[#272727] flex items-center justify-center text-xs text-[#aaaaaa] hover:text-[#ff4e6a]">
+                    🗑️
+                  </button>
+                </div>
+              </div>
+
+              ${extraBodyHtml}
+              ${noteHtml}
+              ${tagsHtml}
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    // =========================================================
+    // 7. МОДАЛЬНОЕ ОКНО ДЕТАЛЬНОГО ПРОСМОТРА КАРТОЧКИ
+    // =========================================================
+    function openDetailModal(id) {
+      const item = wishlistItems.find(i => i.id === id);
+      if (!item) return;
+
+      const meta = CATEGORY_META[item.category] || CATEGORY_META.items;
+      const modal = document.getElementById('detail-modal');
+      const container = document.getElementById('detail-content');
+      const isEpisodic = ['series', 'anime'].includes(item.category);
+      const norm = normalizeEpisodicProgress(item);
+
+      const episodicDetailSection = isEpisodic
+        ? `<div class="mt-4 p-4 rounded-xl bg-[#121212] border border-white/10 space-y-2.5">
+             <h4 class="text-xs font-bold uppercase tracking-wider text-[#7cc4ff]">📺 Прогресс сезонов и статус</h4>
+             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+               <div class="p-2.5 rounded-lg bg-[#181818] border border-white/10">
+                 <div class="text-[#aaaaaa]">Посмотрено</div>
+                 <div class="text-base font-bold text-emerald-400 mt-0.5">${norm.watchedSeasons} сез.</div>
+               </div>
+               <div class="p-2.5 rounded-lg bg-[#181818] border border-white/10">
+                 <div class="text-[#aaaaaa]">Осталось</div>
+                 <div class="text-base font-bold text-amber-400 mt-0.5">${norm.remainingSeasons} сез.</div>
+               </div>
+               <div class="col-span-2 sm:col-span-1 p-2.5 rounded-lg bg-[#181818] border border-white/10">
+                 <div class="text-[#aaaaaa]">Статус проекта</div>
+                 <div class="text-xs font-bold text-white mt-1">${norm.showStatus === 'ended' ? '🏁 Закончился' : '🔄 Ещё будут сезоны'}</div>
+               </div>
+             </div>
+             ${norm.status === 'watching' ? `<div class="text-xs text-cyan-300 font-semibold">👀 Сейчас смотрю: Сезон ${escapeHtml(norm.currentSeason || 1)}, серия ${escapeHtml(norm.currentEpisode || 0)}</div>` : ''}
+           </div>`
+        : '';
+
+      const dubsSection = (item.category === 'anime' && Array.isArray(item.dubs) && item.dubs.length > 0)
+        ? `<div class="mt-4 p-4 rounded-xl bg-[#121212] border border-white/10">
+             <h4 class="text-xs font-bold uppercase tracking-wider text-fuchsia-300 mb-2">🎙️ Русские озвучки</h4>
+             <div class="flex flex-wrap gap-1.5">
+               ${item.dubs.map(d => `<span class="px-2.5 py-1 rounded-lg text-xs bg-[#272727] text-[#f1f1f1]">${escapeHtml(d)}</span>`).join('')}
+             </div>
+           </div>`
+        : '';
+
+      const specsSection = (item.specs && item.specs.length > 0)
+        ? `<div class="mt-4 p-4 rounded-xl bg-[#121212] border border-white/10">
+             <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 mb-2">⚙️ Характеристики и параметры</h4>
+             <div class="divide-y divide-white/10">
+               ${item.specs.map(s => `
+                 <div class="py-2 flex items-start justify-between gap-4 text-sm">
+                   <span class="text-[#aaaaaa]">${escapeHtml(s.key)}</span>
+                   <span class="text-white font-semibold text-right">${escapeHtml(s.value)}</span>
+                 </div>
+               `).join('')}
+             </div>
+           </div>`
+        : '';
+
+      container.innerHTML = `
+        <button onclick="closeDetailModal()" class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-black/80 hover:bg-[#272727] text-white flex items-center justify-center">
+          ✕
+        </button>
+
+        ${item.image ? `
+          <div class="w-full max-h-80 bg-black overflow-hidden flex items-center justify-center border-b border-white/10">
+            <img src="${item.image}" alt="${escapeHtml(item.title)}" class="w-full h-full object-contain max-h-80">
+          </div>
+        ` : ''}
+
+        <div class="p-6 sm:p-8">
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <span class="px-3 py-1 rounded-lg text-xs font-bold border ${meta.badge}">
+              ${meta.icon} ${meta.label}
+            </span>
+            ${item.year ? `<span class="px-3 py-1 rounded-lg text-xs font-semibold bg-[#272727] text-[#f1f1f1]">📅 ${escapeHtml(item.year)}</span>` : ''}
+            ${item.kpRating ? `<span class="px-3 py-1 rounded-lg text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">🎬 Кинопоиск: ${escapeHtml(item.kpRating)}</span>` : ''}
+            ${item.imdbRating ? `<span class="px-3 py-1 rounded-lg text-xs font-bold bg-yellow-500/15 text-yellow-200 border border-yellow-500/30">⭐ IMDb: ${escapeHtml(item.imdbRating)}</span>` : ''}
+            ${(item.category === 'games' && (item.metacriticRating || item.gameRating)) ? `<span class="px-3 py-1 rounded-lg text-xs font-bold bg-violet-500/15 text-violet-200 border border-violet-500/30">🎯 Metacritic (ПК): ${escapeHtml(item.metacriticRating || item.gameRating)}</span>` : ''}
+            ${(item.category === 'games' && item.steamRating) ? `<span class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-500/15 text-sky-200 border border-sky-500/30">💨 Steam (ПК): ${escapeHtml(item.steamRating)}</span>` : ''}
+            ${item.gameGenre ? `<span class="px-3 py-1 rounded-lg text-xs font-semibold bg-[#272727] text-[#f1f1f1]">🕹️ ${escapeHtml(item.gameGenre)}</span>` : ''}
+            ${item.category === 'games' ? `<span class="px-3 py-1 rounded-lg text-xs font-semibold bg-[#272727] text-[#f1f1f1]">💻 Платформа: ПК</span>` : ''}
+            ${item.seasons ? `<span class="px-3 py-1 rounded-lg text-xs font-semibold bg-[#272727] text-[#7cc4ff]">🎞️ ${escapeHtml(item.seasons)}</span>` : ''}
+            ${item.episodes ? `<span class="px-3 py-1 rounded-lg text-xs font-semibold bg-[#272727] text-[#7cc4ff]">📺 ${escapeHtml(item.episodes)}</span>` : ''}
+            ${item.price ? `<span class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-300">${escapeHtml(item.price)}</span>` : ''}
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-bold text-white mb-3">${escapeHtml(item.title)}</h2>
+
+          ${item.description ? `<p class="text-sm sm:text-base text-[#cccccc] leading-relaxed">${escapeHtml(item.description)}</p>` : ''}
+          ${item.note ? `<div class="mt-3 p-3 rounded-xl bg-[#121212] border border-white/10 text-xs sm:text-sm text-[#e5e5e5]">📝 <strong>Заметка:</strong> ${escapeHtml(item.note)}</div>` : ''}
+
+          ${episodicDetailSection}
+          ${dubsSection}
+          ${specsSection}
+
+          ${(item.tags && item.tags.length > 0) ? `<div class="mt-4 flex flex-wrap gap-1.5">${item.tags.map(t => `<span class="px-2.5 py-1 rounded-lg bg-[#272727] text-xs text-[#cccccc]">#${escapeHtml(t)}</span>`).join('')}</div>` : ''}
+
+          <div class="mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+            ${item.link ? `<a href="${escapeHtml(item.link)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-full bg-[#3ea6ff] hover:bg-[#65b8ff] text-[#0f0f0f] text-sm font-bold transition-colors">🔗 Перейти по ссылке</a>` : '<div></div>'}
+            <div class="flex items-center gap-2">
+              <button onclick="closeDetailModal(); openAddModal(wishlistItems.find(i => i.id === '${item.id}'))"
+                class="px-4 py-2 rounded-full bg-[#272727] hover:bg-[#3f3f3f] text-white text-sm font-semibold transition-colors">
+                ✏️ Изменить данные
+              </button>
+              <button onclick="closeDetailModal()"
+                class="px-5 py-2 rounded-full bg-[#f1f1f1] hover:bg-white text-[#0f0f0f] text-sm font-bold transition-colors">
+                Закрыть
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Инициализация приложения
+    window.addEventListener('DOMContentLoaded', async () => {
+      restoreSavedAvatar();
+      restoreGeminiApiKeyToUI();
+      updateGitHubAutoIndicator();
+      await loadAllItemsFromDB();
+      renderCategoryTabs();
+      renderTagBar();
+      renderItems();
+      setupDropZone('quick-dropzone', true);
+      setupDropZone('modal-drop-area', false);
+      await loadFromGitHubSite(false);
+    });
+  </script>
+</body>
+</html>
